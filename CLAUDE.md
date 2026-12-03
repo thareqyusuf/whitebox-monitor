@@ -38,6 +38,11 @@ Optimise for me being able to check you fast.
 /workspace/venv-wbm/bin/wbm run --help
 ```
 
+On a pod whose CPU quota is far below its core count (`nproc` 64,
+`/sys/fs/cgroup/cpu.max` about 7 CPUs), torch starts 64 threads and the CPU
+suite takes over ten minutes instead of about one. Prefix it with
+`OMP_NUM_THREADS=6`.
+
 Run the CPU suite and ruff before every commit that touches `src/` or
 `tests/`. Small commits, one concern each.
 
