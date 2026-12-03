@@ -118,7 +118,8 @@ def run_september(keys: list[tuple[str, int]]) -> tuple[dict, dict]:
                                    acts.numpy(), rec["generation"])
         print(f"S {traj[:8]}|{idx}: E {rec['expected_score']:.4f} int {rec['score']} "
               f"({rec['n_prompt_tokens']} tok, {rec['seconds']:.0f}s)", flush=True)
-    meta = {"code": str(S.SEPTEMBER_CODE), "args": vars(ns), "load_seconds": R.load_s}
+    meta = {"code": str(S.SEPTEMBER_CODE), "args": vars(ns), "load_seconds": R.load_s,
+            "mxfp4_kernel": C.mxfp4_kernel_info()}
     R.capture.remove()
     del R.model, R.capture, R
     gc.collect()
@@ -160,7 +161,8 @@ def run_harness(keys: list[tuple[str, int]]) -> tuple[dict, dict]:
               f"({session.n_prompt} tok, {time.time() - t0:.0f}s)", flush=True)
         session.close()
         del session, branch
-    return out, {"meta": backend.base_meta(), "ids": ids}
+    return out, {"meta": {**backend.base_meta(), "mxfp4_kernel": C.mxfp4_kernel_info()},
+                 "ids": ids}
 
 
 def cached(keys: list[tuple[str, int]]) -> dict:

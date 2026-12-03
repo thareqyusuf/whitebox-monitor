@@ -48,3 +48,17 @@ def write_raw(name: str, payload: dict[str, Any], stamp: str | None = None) -> P
     if size_mb > 10:
         print("!! over 10 MB: this is a checkpoint, not a raw file (CLAUDE.md)")
     return path
+
+
+def mxfp4_kernel_info() -> dict[str, Any]:
+    """Which MXFP4 kernel code the loaded gpt-oss model is running. Call
+    after the model is loaded. transformers fetches
+    kernels-community/gpt-oss-triton-kernels at a floating version, so the
+    code can change between pods; LOCAL_KERNELS pins it to a directory."""
+    import os
+
+    from transformers.integrations import mxfp4
+
+    hub = getattr(mxfp4, "triton_kernels_hub", None)
+    return {"LOCAL_KERNELS": os.environ.get("LOCAL_KERNELS"),
+            "module_file": getattr(hub, "__file__", None)}
