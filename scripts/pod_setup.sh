@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One-command setup on a fresh GPU pod (phases 4-6). NOT RUN from this repo yet.
+# One-command setup on a fresh GPU pod (phases 4-6). Run once (3 Dec 2026).
 #
 #   bash scripts/pod_setup.sh            # from the repo root
 #
@@ -28,7 +28,7 @@ git -C "$SEPT_DIR" checkout 788c25f3ab8ab6b00b272367d7f61796d26e82ce
 "$PY" - <<'PY'
 import torch, transformers
 print("torch", torch.__version__, "cuda", torch.cuda.is_available(), "transformers", transformers.__version__)
-assert torch.cuda.is_available(), "no CUDA device"
+assert torch.cuda.is_available(), "no CUDA device (nvidia-smi can list a card that CUDA cannot open; try another pod)"
 print(torch.cuda.get_device_name(0), f"{torch.cuda.get_device_properties(0).total_memory / 2**30:.0f} GiB")
 PY
 "$VENV/bin/python" -m pytest -q
