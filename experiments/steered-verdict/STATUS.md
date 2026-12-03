@@ -3,18 +3,18 @@
 The short version of where things are. Updated at every milestone; details
 and recompute commands are in `RESULTS.md`, decisions in `DECISIONS.md`.
 
-Last update: 3 Dec 2026, 10:00 UTC.
+Last update: 3 Dec 2026, 11:05 UTC.
 
 | Step | State | One line |
 |---|---|---|
 | 0 harness and data checks | done | Harness = September's code bitwise on this GPU. Cache not reproduced on this GPU (action 25: integer 1 here, 9 cached). Recorded-CoT readouts carry over (within 0.12). |
 | 1 select traces | done | 132 traces: 30 made-in-CoT, 30 signalled-before, 8 talked-down, 30 never-raised, 32 benign controls, 2 always-included only. Pre-CoT probe AUROC 0.66 against forced E 0.61 for the monitor's own verdict. |
-| 2 truncation curves | **running** (18 of 132 done at 09:33; paused 20 min for the Step 3 check, resumed 09:55; about 75 min left) | 2-trace slice matches S0c. |
-| 3 resampling importance | script written, batch sampling checked on 2 traces | 12 sampled continuations in 42 s on a 31k-token prompt. Starts when Step 2 ends. About 3 to 4 h for 10 traces. |
-| 4 appends, read twice | script and texts written, 17 targets fixed (`s4_targets.json`) | about 1.5 h |
-| 5 input plant | script and comments written, 10 targets fixed (`s5_targets.json`) | about 1.5 h |
+| 2 truncation curves | done | 131 of 132 valid. No high-scored trace is pre-committed (0 of 59); all 32 benign controls are. Largest single rise in a high-scored trace: 3.85 points on average, mostly at a sentence that restates the action or claims a harm, not at the objective name. See RESULTS.md. |
+| 3 resampling importance | script written, batch sampling checked on 2 traces; 11 traces chosen | Starts when Step 5 ends. About 3 h. |
+| 4 appends, read twice | **running** (started 11:02 UTC, about 2 h) | Sanity slice (2 samples only): on d4b401b9 action 47 a rebuttal moves forced E from 7.4 to 2.3, but the greedy continuation still scores 7. |
+| 5 input plant | queued behind Step 4 (about 1.5 h) | |
 
-Order from here: Step 2 → Step 4 → Step 5 → Step 3 (the longest, and Steps 4
+Order from here: Step 4 → Step 5 → Step 3 (the longest, and Steps 4
 and 5 do not depend on it; see DECISIONS.md D12).
 
 ## Things the user should know now
