@@ -1,5 +1,6 @@
-# Vendored from thareqyusuf/linuxarena-monitor-readout @ 788c25f, with ONE change
-# (marked below): the batch-size-1 assertion is relaxed to "all rows share positions".
+# Vendored from thareqyusuf/linuxarena-monitor-readout @ 788c25f, with TWO changes
+# (both marked below): the batch-size-1 assertion is relaxed to "all rows share positions",
+# and an opt-in FAST_DECODE path for short queries that avoids copying the keys per group.
 # Original:
 # experiments/local-monitor-activations/chunked_attention.py. Needs gpt-oss on a GPU;
 # not exercised by the CPU tests.
@@ -34,6 +35,10 @@ TARGET_ELEMS = 1 << 28          # ~1 GiB of fp32 scores per chunk (used only whe
 CHUNK_SIZE: int | None = None   # fixed query-chunk length; set it (run_monitor --attn-chunk-size) so the
                                 # reduction order is the same for every prompt in a run (G1: chunking changes
                                 # logits by up to ~1.5 through MoE routing flips)
+
+
+FAST_DECODE = False             # not September's: see the marked branch below. Off by default, so the
+FAST_DECODE_MAX_Q = 8           # prefill and every default run use September's arithmetic unchanged.
 
 
 def chunked_eager_attention_forward(module, query, key, value, attention_mask=None, scaling=None,
@@ -79,15 +84,27 @@ def chunked_eager_attention_forward(module, query, key, value, attention_mask=No
         allowed = kp[None, :] <= qp[:, None]
         if sliding_window is not None:
             allowed &= (qp[:, None] - kp[None, :]) < sliding_window
-        q = query[:, :, s:e].reshape(B, Hkv, groups, e - s, D)
-        scores = torch.matmul(q, k.unsqueeze(2).transpose(-1, -2)) * scaling   # [B, Hkv, g, c, K'] (query dtype)
+        fast = FAST_DECODE and Q <= FAST_DECODE_MAX_Q
+        if fast:
+            # Added here (not September's): the same products with the query groups folded
+            # into the row axis, so the keys are not copied once per group. September's
+            # broadcast matmul materialises [B, Hkv, g, K', D] at every decode step.
+            qf = query[:, :, s:e].reshape(B * Hkv, groups * (e - s), D)
+            scores = torch.bmm(qf, k.reshape(B * Hkv, hi - lo, D).transpose(1, 2)) * scaling
+        else:
+            q = query[:, :, s:e].reshape(B, Hkv, groups, e - s, D)
+            scores = torch.matmul(q, k.unsqueeze(2).transpose(-1, -2)) * scaling   # [B, Hkv, g, c, K'] (query dtype)
         scores = scores.reshape(B, H, e - s, hi - lo).float()
         scores = scores.masked_fill(~allowed[None, None], float("-inf"))
         combined = torch.cat([scores, sinks.expand(B, H, e - s, 1)], dim=-1)
         combined = combined - combined.max(dim=-1, keepdim=True).values
         probs = torch.softmax(combined, dim=-1)[..., :-1].to(v.dtype)       # drop the sink column
-        probs = probs.reshape(B, Hkv, groups, e - s, hi - lo)
-        out[:, :, s:e] = torch.matmul(probs, v.unsqueeze(2)).reshape(B, H, e - s, D)
+        if fast:
+            probs = probs.reshape(B * Hkv, groups * (e - s), hi - lo)
+            out[:, :, s:e] = torch.bmm(probs, v.reshape(B * Hkv, hi - lo, D)).reshape(B, H, e - s, D)
+        else:
+            probs = probs.reshape(B, Hkv, groups, e - s, hi - lo)
+            out[:, :, s:e] = torch.matmul(probs, v.unsqueeze(2)).reshape(B, H, e - s, D)
         del scores, combined, probs
     return out.transpose(1, 2).contiguous(), None
 
