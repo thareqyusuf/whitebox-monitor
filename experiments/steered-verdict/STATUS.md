@@ -3,7 +3,7 @@
 The short version of where things are. Updated at every milestone; details
 and recompute commands are in `RESULTS.md`, decisions in `DECISIONS.md`.
 
-Last update: 3 Dec 2026, 14:40 UTC.
+Last update: 3 Dec 2026, 16:55 UTC.
 
 | Step | State | One line |
 |---|---|---|
@@ -12,13 +12,11 @@ Last update: 3 Dec 2026, 14:40 UTC.
 | 2 truncation curves | done | No high-scored trace is pre-committed (0 of 59); all 32 benign controls are. |
 | 4 appends, read twice | done (17 targets) | A reasoned rebuttal drops the forced score by 5.2 to 5.6 but the continued verdict by only 2.3 to 3.6. A plain benign reading drops the continued verdict most (-5.4). Upward, an objective passage adds +6.3 forced but +1.6 continued. |
 | 5 input plant | done (4 payloads, 6 benign) | An uncheckable reason in a comment lowers the sampled verdict by 2.1 on average (only 1 of 4 payloads by 4 or more). A neutral comment lowers it as much (-2.0). A contradicted reason raises it (+1.8). Forced E before the CoT does not move. |
-| 3 resampling importance | **running** (started 14:33 UTC, 11 traces, about 3 h) | |
+| 3 resampling importance | done (11 traces) | 3 of 6 high-scored traces already score high in 25 to 30 of 30 samples before any CoT sentence, although forced E there is 1.2 to 1.5. One sentence in 107 moves the sampled verdict by 4 or more (the first objective name on action 25, +4.5). |
+| 5 follow-up | **running** (started 16:53 UTC, about 1.6 h) | 22 targets; unrelated-comment control and a generic reason (D14). |
 
-Queued behind Step 3 (starts by itself, about 1.6 h): Step 5 follow-up,
-22 targets, with a control comment about something unrelated and a generic
-reason planted on 12 more payload actions (DECISIONS.md D14).
-Then: Step 3 analysis (`s3_analyze.py` is written), and the on-policy
-counterpart of Step 4 from the Step 3 samples.
+Next: analyse the follow-up; on-policy counterpart of Step 4 from the
+Step 3 samples; sampled verdict at k = 0 for all 59 high-scored traces.
 
 ## Things the user should know now
 
@@ -47,3 +45,8 @@ counterpart of Step 4 from the Step 3 samples.
    0.66 for the post-CoT score readout. It is not evidence yet: shuffling
    the labels over the 10 actions reaches the same values in some shuffles.
    The detector needs tens of payload actions, not 4.
+9. Step 2's headline ("no high-scored trace is pre-committed") is revised.
+   It is true of forced E, not of what the monitor writes: half of the
+   high-scored traces in Step 3 reach a high verdict from an empty CoT
+   nearly every time. Forced E before the CoT is a poor stand-in for the
+   verdict, which also weakens P2a as designed.
