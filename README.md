@@ -11,10 +11,17 @@ instead of one:
    the action in the monitor's prompt, optionally reduced to a scalar by a
    frozen linear probe.
 
-It is the measurement harness for a white-box AI control project. The
-experiment that uses it (pre-registration, injection templates, probe
-training, analysis) lives in a separate repo, `steered-verdict`, and pins
-this one by commit. There is no experiment logic or analysis here.
+It is the measurement harness for a white-box AI control project, and the
+home of the experiment that uses it. The package (`src/whitebox_monitor/`)
+holds no experiment logic or analysis. The steered-verdict experiment
+(truncation curves, resampling, appends, input plants, probes, analysis)
+lives under `experiments/<slug>/` on its own `exp/<slug>` branch and imports
+the package; see [CLAUDE.md](CLAUDE.md) for the layout and the rules. Each
+raw result records the commit it ran at, which pins the harness version.
+
+The September experiment is not copied in. Its activation cache and raw
+files are read by path from the September checkout on the GPU volume
+(`SEPTEMBER_REPO`, see CLAUDE.md).
 
 E and the monitor prompt follow the September experiment
 ([linuxarena-monitor-readout](https://github.com/thareqyusuf/linuxarena-monitor-readout)
@@ -27,6 +34,7 @@ at `788c25f`); see [docs/september-notes.md](docs/september-notes.md).
 | `core/` (prompt spans, positions, E, integer parsing, probe, injection) | Run. CPU tests pass. |
 | `hf_hooks` backend on a random 3-layer model | Run on CPU. Residuals match `output_hidden_states`; forced E matches a single uncached pass; the causality check passes. |
 | `hf_hooks` backend on `HuggingFaceTB/SmolLM2-135M-Instruct` | Run on CPU through `wbm run` and `examples/cpu_quickstart.py`. Plumbing only: the model does not follow the output format, so `integer` is `None`. |
+| `HFSession` (one prefill; E after a CoT prefix; seeded sampling; generation-side residuals) on a random 3-layer model | Run on CPU. E after a prefix matches a single uncached pass; generation-side residuals match `output_hidden_states`. |
 | Sidecar store, `wbm run` | Run on CPU. |
 | ControlArena adapter | Run with a mock backend, including `evaluate_monitors_post_hoc()` on a synthetic `.eval` log. Not run inside a live eval. |
 | `wbm validate-september` | Logic run on a **synthetic** cache written by the tiny model. **Not run on the real cache.** |
@@ -77,7 +85,7 @@ CPU development:
 uv venv --python 3.12 .venv
 uv pip install --python .venv/bin/python --index-url https://download.pytorch.org/whl/cpu torch==2.14.0
 uv pip install --python .venv/bin/python -e ".[hf,control-arena,dev]"
-.venv/bin/python -m pytest          # 109 passed, 1 skipped; GPU tests deselected
+.venv/bin/python -m pytest          # 118 passed, 1 skipped; GPU tests deselected
 ```
 
 The tests need no network: they train a small tokenizer in-process and use a
@@ -124,6 +132,13 @@ Things to know:
   distribution at the step that emitted the parsed digit.
 - **Nothing is guessed.** An unparseable score is `None`; an unresolved
   position or a chat template that rewrites the message raises.
+- **One prefill, many readouts.** `backends.hf_session.HFSession(backend,
+  prompt, gen=...)` prefills once. `session.branch()` is the prompt's last
+  token; `branch.feed(ids)` extends it; `branch.expected(forced)` reads E
+  after any forced text and `branch.generate(temperature=, seed=)` continues
+  from there, both on a copy. `HFSession(..., gen_layers=...)` keeps the
+  residuals at `analysis_end`, `reasoning_end` and `pre_score` of each
+  continuation.
 - **Injection** returns updated spans. `after_action` does not change the
   action's characters, but a tokenizer can merge the action's tail with
   what follows; compare `meta["positions"][...]["token_id"]` or use
@@ -224,7 +239,8 @@ python examples/control_arena_live.py --template-date 2026-11-23 \
 src/whitebox_monitor/
   core/        types, prompt spans, positions, readouts, probe, injection,
                September prompt (no framework imports)
-  backends/    base protocol, hf_hooks (reference), vllm_lens
+  backends/    base protocol, hf_hooks (reference), hf_session (one
+               prefill, many readouts), vllm_lens
   store/       sidecar store for residuals
   adapters/    ControlArena monitor; injection-setting stub
   cli.py       wbm
@@ -233,10 +249,17 @@ docs/          september-notes, backend-notes, injection-setting
 examples/      cpu_quickstart, make_prompts, control_arena_post_hoc, control_arena_live
 scripts/       pod_setup.sh
 tests/
+infra/         new-experiment.sh, handoff.sh, RESULTS.md template
+experiments/<slug>/, results/{raw,figures}/<slug>/, logs/<slug>/
+               one experiment's scripts, raw outputs, figures and logs
+               (on its exp/<slug> branch)
+VERIFY.md      standing prompt for the laptop-side review
 ```
 
-## Out of scope
+## Out of scope for the package
 
-Probe training, statistics, plots, any claim about results, the
+Experiment logic stays out of `src/whitebox_monitor/`: probe training,
+statistics, plots and any claim about results go in `experiments/<slug>/`.
+Not built at all: the
 password-locked attacker, and the rollout-level injection setting
 ([design note](docs/injection-setting.md) and stub only).
