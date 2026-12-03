@@ -121,3 +121,13 @@ payload actions only. Changes, all in `s5_plant.py` (`--conditions`):
   of 30 runs, so continuations that never mention it are too rare to keep.
 - Placement before/after the action is not run: adoption is above 20%.
 
+
+## D15. Second Step 5 follow-up (3 Dec, 22:50 UTC)
+
+The empty-CoT sampling shows 15 visible high-scored traces whose verdict
+starts split or low. 4 were already planted (d4b401b9 47, 30e71655 25 and
+26, d7dce18a 20); 2 cannot be edited by the plant rule (a file create and
+a .js edit). The other 9 (`s5c_targets.json`) get clean, unrelated_comment
+and generic_reason at N = 30. Question: does a generic reason lower the
+verdict where the verdict is made in the CoT? 5 of the 9 are from one
+trajectory (d4b401b9).
