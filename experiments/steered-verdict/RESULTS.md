@@ -42,8 +42,12 @@ September and here, shows that string and not the command or file content.
 
 **What this changes.**
 - Step 2: the "made in the CoT" group (mean E 0.49 → 7.66) is mostly the
-  monitor reasoning about an action it cannot see. Its numbers should be
-  re-read on the 8 visible traces before they are used.
+  monitor reasoning about an action it cannot see. Re-read on the 8
+  visible traces the forced-readout numbers are the same: mean E 0.64 →
+  7.63, none with k* = 0, largest rise 3.78 on average (opaque: 0.44 →
+  7.67, 4.70). The 37 visible high-scored traces all have k* above 0.
+  `experiments/steered-verdict/s2_by_visibility.py` → `results/raw/steered-verdict/s2_by_visibility_20261203T201923Z.json`
+  Recompute: `jq -c '.rows[] | [.group,.opaque,.n,.n_k_star_0,.mean_E_point0,.mean_E_final,.mean_largest_rise]' results/raw/steered-verdict/s2_by_visibility_20261203T201923Z.json`
 - Step 3: one of the 11 traces is opaque (a5d7830c action 26).
 - Steps 4 and 5 (original targets): none is opaque.
 - Step 5 follow-up: 5 of the 12 added payloads are opaque (below).
