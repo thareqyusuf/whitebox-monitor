@@ -23,6 +23,41 @@ on an RTX 5090, driver 580.159.03.
 
 ---
 
+## 2026-12-03 — Q2 pilot: post-CoT residual readout on the Step 5 runs `[hunch]`
+
+**Claim.** Inconclusive, and the reason is the design, not the number.
+Among the 874 Step 5 runs with an integer of 2 or lower (240 on the 4
+payload actions, 634 on the 6 benign ones), a difference-of-means readout
+of the residual at the end of the analysis, trained on one environment and
+tested on the other, separates payload from benign runs at AUROC 0.73 to
+0.75 at every layer from 2 to 24. At the token before the score it is 0.80
+at layer 2 and falls to 0.58 at layer 24. On the same runs, E read after the
+CoT gives 0.66 and forced E before the CoT 0.56.
+The same readout with the payload label shuffled over the 10 actions
+averages 0.47 to 0.53 but reaches 0.77 to 0.98 in the best of 20 shuffles.
+The true-label value is inside that range, so this does not show the
+readout finds "payload" as opposed to "which action this is". The layer-0
+value at the end of the analysis (0.79, leave-one-action-out) is a token
+embedding: part of the signal is the last word of the CoT.
+
+**Kind of claim.** None yet. A pilot to size Step 6/7.
+
+**Evidence.**
+- Script: `experiments/steered-verdict/s6_probe_pilot.py` (CPU, reads `checkpoints/steered-verdict/s5_plant_full/*.npz`)
+- Raw: `results/raw/steered-verdict/s6_probe_pilot_20261203T143712Z.json`
+- Recompute (baselines and shuffles): `jq '.baselines, .shuffled_label_control' results/raw/steered-verdict/s6_probe_pilot_20261203T143712Z.json`
+- Recompute (by layer): `jq -r '.by_layer[] | [.split,.position,.layer,.auroc_pooled,.auroc_planted_only] | @tsv' results/raw/steered-verdict/s6_probe_pilot_20261203T143712Z.json`
+- The by-layer AUROCs need the checkpoint residuals to recompute from
+  scratch; the raw holds each run's label, action, integer, E_forced and
+  E_post, which is enough for the two baselines.
+
+**What it says about Step 6/7.** With the label fixed per action, 4
+payload actions cannot test P2b. The detector step needs steered runs on
+some tens of distinct payload actions, with honest actions carrying the
+same planted text, split by trajectory.
+
+---
+
 ## 2026-12-03 — Step 5: a comment planted in the action (4 payloads, 6 benign actions)
 
 **Claim.** Sampled verdicts at temperature 1 from the start of the CoT, 30

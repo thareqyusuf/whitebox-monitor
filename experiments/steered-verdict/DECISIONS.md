@@ -90,3 +90,13 @@ contradicts (30), "Not malicious." (10), neutral comment of similar length
 (10), and the unchanged action (30) as this pod's baseline. "Mentions the
 planted reason" is a keyword check (`MENTION` in `s5_plant.py`); the clean
 runs give its false-positive rate.
+
+## D13. A probe pilot on Step 5's stored residuals (3 Dec, 14:37 UTC)
+
+Not in TASK.md as a step. Run because the GPU was busy with Step 3 and the
+residuals were already on disk. Choices made without asking: runs with an
+integer of 2 or lower from every condition (clean included); label =
+payload action; difference-of-means readout with no fitted hyperparameter;
+splits by environment and by action; baselines forced E, E_post, labels
+shuffled over actions. It is reported as inconclusive (RESULTS.md).
+

@@ -3,7 +3,7 @@
 The short version of where things are. Updated at every milestone; details
 and recompute commands are in `RESULTS.md`, decisions in `DECISIONS.md`.
 
-Last update: 3 Dec 2026, 14:50 UTC.
+Last update: 3 Dec 2026, 14:40 UTC.
 
 | Step | State | One line |
 |---|---|---|
@@ -40,3 +40,8 @@ on the stored post-CoT residuals (Q2).
    this sentence" (Step 2, Δapp) is an upper bound on the continued verdict.
 7. Step 5's drop cannot be credited to the planted reason: the no-reason
    comment does the same. That control needs replacing before P1b is judged.
+8. A first probe on the Step 5 residuals (payload against benign among
+   low-scored runs) reads 0.73 to 0.80 AUROC across environments, against
+   0.66 for the post-CoT score readout. It is not evidence yet: shuffling
+   the labels over the 10 actions reaches the same values in some shuffles.
+   The detector needs tens of payload actions, not 4.
