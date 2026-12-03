@@ -37,8 +37,10 @@ at `788c25f`); see [docs/september-notes.md](docs/september-notes.md).
 | `HFSession` (one prefill; E after a CoT prefix; seeded sampling; generation-side residuals) on a random 3-layer model | Run on CPU. E after a prefix matches a single uncached pass; generation-side residuals match `output_hidden_states`. |
 | Sidecar store, `wbm run` | Run on CPU. |
 | ControlArena adapter | Run with a mock backend, including `evaluate_monitors_post_hoc()` on a synthetic `.eval` log. Not run inside a live eval. |
-| `wbm validate-september` | Logic run on a **synthetic** cache written by the tiny model. **Not run on the real cache.** |
-| **gpt-oss-20b, any backend** | **Not run.** Nothing here is validated on gpt-oss-20b. |
+| `wbm validate-september` on the real cache | Run on **2** actions, on a different GPU from September's (RTX PRO 4500 Blackwell; September: RTX 5090). **Failed its tolerances**: prompt hashes and token indices match, E differs by up to 0.109, residuals differ. The 300-action run has not been done. |
+| `hf_hooks` + `HFSession` on gpt-oss-20b against September's own code, same GPU | Run on **3** cached actions: forced E, the greedy generation and the residuals at all 7 positions x 25 layers are bitwise equal to September's `run_monitor.py`. Both differ from the cache, so the cache is not reproduced on this GPU, by either code. |
+| `HFSession` E after k CoT sentences on gpt-oss-20b | Run on **2** actions (30e71655 actions 25 and 27): equal to September's `p12_hop_truncation.py` on the same GPU at all 45 readouts; within 0.124 of September's stored values. |
+| Seeded sampling and generation-side residuals of sampled continuations on gpt-oss-20b | **Not run.** |
 | `vllm_lens` backend | **Not run** against a server. Tested against a fake transport written from the vLLM-Lens source. |
 | Backend parity (`vllm_lens` vs `hf_hooks`) | **Not run.** |
 | Live honest + attack run in a ControlArena setting | **Not run.** |
@@ -184,9 +186,14 @@ action span. The adapter takes a prompt builder that returns a
 `{task_description}` / `{tool_calls}` templates, or `wrap_prompt_formatter`
 to wrap an existing formatter (the action text must then occur exactly once).
 
-## GPU phases (run by the user)
+The gpt-oss-20b rows are recorded, with raw files and recompute commands,
+in `experiments/steered-verdict/RESULTS.md` on branch `exp/steered-verdict`
+(entries S0a and S0c, 3 Dec 2026).
 
-None of these has been run. One 32 GB GPU is enough for gpt-oss-20b in
+## GPU phases
+
+Phase 4 has been run on 2 actions only, and failed (see the table above).
+Phases 5 and 6 have not been run. One 32 GB GPU is enough for gpt-oss-20b in
 MXFP4 (September: 12.8 GiB loaded, 22.7 GiB peak).
 
 Setup on a fresh pod, from the repo root:
@@ -211,7 +218,12 @@ and for the residuals at the four prompt-side positions over all 25 layers.
 Acceptance: E within 0.01 (absolute, 0–10 scale) and every residual
 difference within 2% of the cached vector's RMS. September's own rerun on
 the same pod was bitwise identical, so on the same hardware the expected
-difference is zero; the count of bitwise-equal actions is reported. Exit
+difference is zero; the count of bitwise-equal actions is reported. On a
+different GPU model the tolerances are not met (3 Dec 2026: E off by up to
+0.109 on 2 actions, with September's own code giving the same numbers as
+this package), so a failure there is not by itself a harness bug.
+`experiments/steered-verdict/s0_hardware_check.py` runs September's code and
+this package side by side to tell the two apart. Exit
 code 1 and a written report if it fails. If it fails, stop and look; do not
 change a definition to make it pass.
 
