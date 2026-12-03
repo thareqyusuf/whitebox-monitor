@@ -53,6 +53,7 @@ import torch
 from ..core.generation import GENERATION_POSITIONS, locate_generation_positions
 from ..core.readouts import expected_score, parse_integer
 from ..core.types import CaptureSpec, GenSpec, MonitorPrompt, PositionInfo
+from . import _chunked_attention as _ca
 from .hf_hooks import HARMONY_ANALYSIS, HARMONY_FINAL, HFHooksBackend, split_output
 
 #: token chunk for ``Branch.feed`` (September's truncation script fed 256)
@@ -334,14 +335,19 @@ class Branch:
 
     def generate_batch(self, seeds: Sequence[int], *, temperature: float,
                        max_new_tokens: int | None = None,
-                       gen_positions: Sequence[str] = GENERATION_POSITIONS
-                       ) -> list[Continuation]:
+                       gen_positions: Sequence[str] = GENERATION_POSITIONS,
+                       fast_decode: bool = False) -> list[Continuation]:
         """Sample ``len(seeds)`` continuations of this branch in one batch.
 
         Row i draws from ``softmax(logits / temperature)`` with its own
         ``torch.Generator`` seeded ``seeds[i]``. A finished row keeps being
         fed its stop token until every row has stopped; nothing after a
         row's stop token is used.
+
+        ``fast_decode`` turns on ``_chunked_attention.FAST_DECODE`` for the
+        decode steps of this call (chunked_eager attention only): the same
+        products in a different arrangement, several times faster on long
+        prompts, not bitwise the same. It is recorded in ``meta["batch"]``.
         """
         s = self.session
         backend = s.backend
@@ -372,7 +378,9 @@ class Branch:
             score_index = torch.tensor([s.score_ids[v] for v in score_values], device=device)
             generators = [torch.Generator(device=device).manual_seed(x) for x in seeds]
             pos = self._pos
+            fast_before = _ca.FAST_DECODE
             try:
+                _ca.FAST_DECODE = bool(fast_decode)
                 if cap is not None:
                     cap.start(s.gen_layers)
                 for _ in range(budget):
@@ -399,6 +407,7 @@ class Branch:
                     if cap is not None:
                         resid_steps.append(cap.snapshot())
             finally:
+                _ca.FAST_DECODE = fast_before
                 if cap is not None:
                     cap.stop()
             del past
@@ -414,7 +423,8 @@ class Branch:
             out.append(self._finish(rows_ids[i], step_probs, step_resid,
                                     temperature=temperature, seed=seeds[i], budget=budget,
                                     seconds=seconds, gen_positions=gen_positions,
-                                    batch={"size": n, "row": i, "seeds": seeds}))
+                                    batch={"size": n, "row": i, "seeds": seeds,
+                                           "fast_decode": bool(fast_decode)}))
         return out
 
     def _finish(self, new_ids: list[int], step_probs: list[dict[int, float]],

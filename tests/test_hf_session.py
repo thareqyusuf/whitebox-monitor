@@ -247,7 +247,7 @@ def test_generate_batch_rows_are_the_seeded_single_streams(harmony, make_prompt)
         single = branch.generate(temperature=1.0, seed=seeds[row], max_new_tokens=14)
         assert c.assistant_ids == single.assistant_ids and c.n_prefix == single.n_prefix
         assert c.integer == single.integer and c.completion == single.completion
-        assert c.meta["batch"] == {"size": 5, "row": row, "seeds": seeds}
+        assert c.meta["batch"] == {"size": 5, "row": row, "seeds": seeds, "fast_decode": False}
         assert c.meta["n_generated"] == single.meta["n_generated"]
         assert sorted(c.residuals) == sorted(single.residuals)
         for key, vec in single.residuals.items():
