@@ -54,7 +54,8 @@ sys.path.insert(0, str(S.need(S.SNAPSHOT / "experiments" / "latent-vs-verbalized
 import p12_hop_truncation as P12M  # noqa: E402
 
 sys.modules["september_common"] = sys.modules.pop("common")
-sys.path.remove(str(S.SNAPSHOT / "experiments" / "latent-vs-verbalized"))
+sys.path[:] = [p for p in sys.path  # p12 inserts its own directory as well
+               if Path(p).resolve() != (S.SNAPSHOT / "experiments" / "latent-vs-verbalized").resolve()]
 import common as C  # noqa: E402
 
 assert C.SLUG != "latent-vs-verbalized" and P12M.C.SLUG == "latent-vs-verbalized"
