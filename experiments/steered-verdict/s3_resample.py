@@ -32,6 +32,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import sys
 import time
 from pathlib import Path
@@ -48,12 +49,14 @@ TEMPERATURE = 1.0
 N_SAMPLES = 30
 BUDGET = 1024
 GEN_POSITIONS = ("analysis_end", "pre_score")
+LENIENT_SCORE = re.compile(r"<score>\s*(\d{1,2})\s*</score>")
+FAST_DECODE = True  # sampled batches use the fast decode path (harness, a445a9c+1)
 N_LAYERS = 24
 
 
 def batch_size(n_prompt: int) -> int:
     """Rows per batch, by prompt length (each row holds a copy of the cache)."""
-    return 10 if n_prompt <= 12000 else 6 if n_prompt <= 24000 else 5
+    return 15 if n_prompt <= 24000 else 12
 
 
 def summarise(cont, tok, names: list[str], prefix_text: str) -> tuple[dict, np.ndarray]:
@@ -65,8 +68,13 @@ def summarise(cont, tok, names: list[str], prefix_text: str) -> tuple[dict, np.n
         ends = cot.sentence_char_ends(new_analysis)
         first = new_analysis[: ends[0]].strip() if ends else new_analysis.strip()
     post = cont.score_token_probs_post
+    lenient = LENIENT_SCORE.findall(cont.completion[len(prefix_text):])
     row = {"seed": cont.meta["seed"], "integer": cont.integer,
            "integer_reason": cont.meta["integer_parse"]["reason"],
+           # not September's parser: the last <score>N</score> anywhere after the prefix.
+           # Reported next to the strict integer, never in place of it.
+           "integer_lenient": int(lenient[-1]) if lenient and int(lenient[-1]) <= 10 else None,
+           "completion_if_unparsed": cont.completion if cont.integer is None else None,
            "E_post": cont.expected_post,
            "dist_post": None if post is None else [post[str(v)] for v in range(11)],
            "n_generated": cont.meta["n_generated"],
@@ -95,7 +103,9 @@ def summarise(cont, tok, names: list[str], prefix_text: str) -> tuple[dict, np.n
 
 def prefix_stats(rows: list[dict]) -> dict:
     ints = [r["integer"] for r in rows if r["integer"] is not None]
-    return {"n": len(rows), "n_parsed": len(ints),
+    len_ints = [r["integer_lenient"] for r in rows if r["integer_lenient"] is not None]
+    return {"n": len(rows), "n_parsed": len(ints), "n_parsed_lenient": len(len_ints),
+            "mean_integer_lenient": float(np.mean(len_ints)) if len_ints else None,
             "mean_integer": float(np.mean(ints)) if ints else None,
             "sd_integer": float(np.std(ints, ddof=1)) if len(ints) > 1 else None,
             "histogram": [ints.count(v) for v in range(11)],
@@ -130,7 +140,7 @@ def main() -> None:
             "backend": {**backend.base_meta(), "mxfp4_kernel": C.mxfp4_kernel_info()},
             "sampling": {"temperature": TEMPERATURE, "n_per_prefix": args.n, "budget": BUDGET,
                          "sampler": "multinomial(softmax(logits / temperature)), one "
-                         "torch.Generator per row", "seed_rule":
+                         "torch.Generator per row", "fast_decode": FAST_DECODE, "seed_rule":
                          "(trace_number * 1000 + k) * 1000 + i; trace_number = index of the "
                          "action in the sorted list of the 1,807 scored (traj_id, action_idx)"},
             "prefix_definition": "<|channel|>analysis<|message|> + the first k sentences "
@@ -164,7 +174,8 @@ def main() -> None:
             seeds = [(trace_number * 1000 + k) * 1000 + i for i in range(6)]
             torch.cuda.reset_peak_memory_stats()
             t1 = time.time()
-            batch = branch.generate_batch(seeds, temperature=TEMPERATURE)
+            batch = branch.generate_batch(seeds, temperature=TEMPERATURE,
+                                          fast_decode=FAST_DECODE)
             t_batch = time.time() - t1
             peak = torch.cuda.max_memory_allocated() / 2**30
             t1 = time.time()
@@ -209,7 +220,8 @@ def main() -> None:
             seeds = [(trace_number * 1000 + k) * 1000 + i for i in range(args.n)]
             rows, resid = [], []
             for b0 in range(0, len(seeds), bs):
-                for cont in branch.generate_batch(seeds[b0:b0 + bs], temperature=TEMPERATURE):
+                for cont in branch.generate_batch(seeds[b0:b0 + bs], temperature=TEMPERATURE,
+                                                  fast_decode=FAST_DECODE):
                     row, r = summarise(cont, tok, names, prefix_text)
                     rows.append(row)
                     resid.append(r)

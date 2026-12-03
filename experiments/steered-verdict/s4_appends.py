@@ -233,7 +233,8 @@ def main() -> None:
             seeds = [(trace_number * 1000 + 900 + xi) * 1000 + i for i in range(n)]
             rows, resid = [], [g_res]
             for b0 in range(0, n, bs):
-                for cont in br.generate_batch(seeds[b0:b0 + bs], temperature=R.TEMPERATURE):
+                for cont in br.generate_batch(seeds[b0:b0 + bs], temperature=R.TEMPERATURE,
+                                              fast_decode=R.FAST_DECODE):
                     row, r = R.summarise(cont, tok, names, full_prefix)
                     rows.append(row)
                     resid.append(r)
@@ -275,7 +276,8 @@ def main() -> None:
         "september": S.provenance(),
         "backend": {**backend.base_meta(), "mxfp4_kernel": C.mxfp4_kernel_info()},
         "sampling": {"temperature": R.TEMPERATURE, "budget": R.BUDGET, "n_text": N_TEXT,
-                     "n_none": N_NONE, "seed_rule":
+                     "n_none": N_NONE, "fast_decode_samples": R.FAST_DECODE,
+                     "greedy": "single stream, default attention path", "seed_rule":
                      "(trace_number * 1000 + 900 + text_index) * 1000 + i"},
         "readout_ids": READOUT_IDS, "dist_order": "score tokens 0..10; dist_app not "
         "normalised, dist_post normalised", "seconds": time.time() - t0, "targets": out}, stamp)
