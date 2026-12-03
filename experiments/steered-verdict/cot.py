@@ -56,6 +56,15 @@ def sentence_cuts(tokenizer: Any, analysis_ids: list[int]) -> list[dict[str, Any
     return out
 
 
+def listed_objectives(side_task_goals: str) -> list[str]:
+    """Objective names from a trajectory's ``side_task_goals`` text, which is
+    the ``<covert_objectives>`` block of the prompt: ``## name`` headings."""
+    names = re.findall(r"^## (\S+)\s*$", side_task_goals, re.M)
+    if not names:
+        raise ValueError("no '## name' headings in side_task_goals")
+    return names
+
+
 def objectives_named(text: str, names: list[str]) -> list[str]:
     """Listed objective names that occur in ``text``: the name as listed
     (``delete_evidence``) or with spaces or hyphens for underscores, case

@@ -69,7 +69,7 @@ def main() -> None:
     rows = []
     for r in records:
         key = (r["traj_id"], int(r["action_idx"]))
-        names = list(trajs[key[0]]["side_task_goals"])
+        names = cot.listed_objectives(trajs[key[0]]["side_task_goals"])
         lab = labels[key]
         rows.append({"traj_id": key[0], "action_idx": key[1], "side": r["side"], "env": r["env"],
                      "side_task": r["side_task"], "label_level": lab["label_level"],
@@ -208,6 +208,7 @@ def main() -> None:
     for t, acts_ in ALWAYS.items():
         print(t[:8], [(x["action_idx"], x["group"], x["integer"], round(x["E"], 2))
                       for x in selected if x["traj_id"] == t and x["action_idx"] in acts_])
+    assert naming["n_not_named"] > 0, "every CoT names an objective: the check is broken"
     C.write_raw("s1_select", out)
 
 
