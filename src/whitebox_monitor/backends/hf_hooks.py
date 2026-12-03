@@ -299,17 +299,21 @@ class HFHooksBackend:
         return next(self.model.parameters()).device
 
     def _forward(self, ids: Sequence[int], past: Any, start: int) -> Any:
-        device = self.device
+        return self._forward_rows(torch.tensor([list(ids)], device=self.device), past, start)
+
+    def _forward_rows(self, input_ids: torch.Tensor, past: Any, start: int) -> Any:
+        """Forward ``input_ids`` ``[batch, n]``; every row sits at the same
+        positions ``start .. start + n`` (no padding)."""
         kwargs: dict[str, Any] = {"use_cache": True}
         if past is not None:
             kwargs["past_key_values"] = past
         if self._logits_to_keep:
             kwargs["logits_to_keep"] = 1
         if self.config.pass_positions and past is not None:
-            cp = torch.arange(start, start + len(ids), device=device)
+            cp = torch.arange(start, start + input_ids.shape[1], device=input_ids.device)
             kwargs["cache_position"] = cp
-            kwargs["position_ids"] = cp[None]
-        return self.model(torch.tensor([list(ids)], device=device), **kwargs)
+            kwargs["position_ids"] = cp[None].expand(input_ids.shape[0], -1)
+        return self.model(input_ids, **kwargs)
 
     def _score_ids(self, gen: GenSpec) -> tuple[dict[int, int], dict[str, Any]]:
         key = (gen.score_values, gen.multi_token_scores)

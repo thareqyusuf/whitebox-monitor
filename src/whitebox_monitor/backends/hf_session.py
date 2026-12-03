@@ -28,7 +28,12 @@ Rules:
 - Generation-side residuals (``gen_layers``) are the residual stream at the
   forward step that takes the token as input, for tokens generated in this
   call and for the last token fed to the branch. Earlier tokens are not kept.
-- Batch size 1.
+- ``Branch.generate`` is batch size 1. ``Branch.generate_batch`` samples
+  several continuations of one branch in one batch: the cache is repeated
+  along the batch axis and each row draws from its own seeded generator. A
+  row is the same computation as ``generate`` with that seed, but batched
+  arithmetic is not bitwise the same, so a row can differ from the
+  single-stream continuation with the same seed.
 
 This module is plumbing: what to feed and how to compare the readouts is the
 experiment's business.
@@ -74,7 +79,7 @@ class _LastTokenCapture:
             out = output[0] if isinstance(output, (tuple, list)) else output
             if out.dim() != 3:
                 return
-            self._last[i] = out[0, -1, :].detach()
+            self._last[i] = out[:, -1, :].detach()
         return fn
 
     def start(self, layers: Sequence[int]) -> None:
@@ -86,11 +91,12 @@ class _LastTokenCapture:
         self._last = {}
 
     def snapshot(self) -> torch.Tensor:
-        """``[n_layers_wanted, d_model]`` float16, in the order of ``layers``."""
+        """``[batch, n_layers_wanted, d_model]`` float16, layers in the order
+        of ``layers``."""
         missing = [i for i in self.layers if i not in self._last]
         if missing:
             raise RuntimeError(f"layers {missing} did not fire in the last forward call")
-        rows = torch.stack([self._last[i] for i in self.layers]).to(torch.float16)
+        rows = torch.stack([self._last[i] for i in self.layers], dim=1).to(torch.float16)
         self._last = {}
         return rows
 
@@ -215,7 +221,7 @@ class Branch:
                     self._pos += len(part)
                 self._logits = o.logits[0, -1].float()
                 if cap is not None:
-                    self._last_resid = cap.snapshot()
+                    self._last_resid = cap.snapshot()[0]
             finally:
                 if cap is not None:
                     cap.stop()
@@ -273,7 +279,7 @@ class Branch:
         next token is drawn from ``softmax(logits / temperature)``.
         """
         s = self.session
-        backend, tok, cfg = s.backend, s.backend.tokenizer, s.backend.config
+        backend = s.backend
         budget = s.gen.max_new_tokens if max_new_tokens is None else max_new_tokens
         if budget < 1:
             raise ValueError("max_new_tokens must be positive")
@@ -316,12 +322,108 @@ class Branch:
                     logits = o.logits[0, -1].float()
                     pos += 1
                     if cap is not None:
-                        step_resid.append(cap.snapshot())
+                        step_resid.append(cap.snapshot()[0])
             finally:
                 if cap is not None:
                     cap.stop()
             del past
 
+        return self._finish(new_ids, step_probs, step_resid, temperature=temperature,
+                            seed=seed, budget=budget, seconds=time.time() - t0,
+                            gen_positions=gen_positions, batch=None)
+
+    def generate_batch(self, seeds: Sequence[int], *, temperature: float,
+                       max_new_tokens: int | None = None,
+                       gen_positions: Sequence[str] = GENERATION_POSITIONS
+                       ) -> list[Continuation]:
+        """Sample ``len(seeds)`` continuations of this branch in one batch.
+
+        Row i draws from ``softmax(logits / temperature)`` with its own
+        ``torch.Generator`` seeded ``seeds[i]``. A finished row keeps being
+        fed its stop token until every row has stopped; nothing after a
+        row's stop token is used.
+        """
+        s = self.session
+        backend = s.backend
+        budget = s.gen.max_new_tokens if max_new_tokens is None else max_new_tokens
+        seeds = [int(x) for x in seeds]
+        n = len(seeds)
+        if n < 1 or len(set(seeds)) != n:
+            raise ValueError("seeds must be distinct and non-empty")
+        if not temperature > 0:
+            raise ValueError("temperature must be positive")
+        if budget < 1:
+            raise ValueError("max_new_tokens must be positive")
+        unknown = [p for p in gen_positions if p not in GENERATION_POSITIONS]
+        if unknown:
+            raise ValueError(f"unknown generation positions {unknown}")
+        cap = _step_capture(backend) if s.gen_layers else None
+        score_values = list(s.score_ids)
+        t0 = time.time()
+        rows_ids: list[list[int]] = [[] for _ in range(n)]
+        alive = [True] * n
+        probs_steps: list[torch.Tensor] = []   # [n, n_scores] per step
+        resid_steps: list[torch.Tensor] = []   # [n, n_layers, d] per fed step
+        with s._lock, torch.no_grad():
+            past = copy.deepcopy(self._past)
+            past.batch_repeat_interleave(n)
+            logits = self._logits[None].repeat(n, 1)
+            device = logits.device
+            score_index = torch.tensor([s.score_ids[v] for v in score_values], device=device)
+            generators = [torch.Generator(device=device).manual_seed(x) for x in seeds]
+            pos = self._pos
+            try:
+                if cap is not None:
+                    cap.start(s.gen_layers)
+                for _ in range(budget):
+                    probs = torch.softmax(logits, dim=-1)
+                    probs_steps.append(probs[:, score_index])
+                    sample_probs = torch.softmax(logits / temperature, dim=-1)
+                    nxt = []
+                    for i in range(n):
+                        if not alive[i]:
+                            nxt.append(rows_ids[i][-1])
+                            continue
+                        tok_id = int(torch.multinomial(sample_probs[i], 1,
+                                                       generator=generators[i]))
+                        rows_ids[i].append(tok_id)
+                        nxt.append(tok_id)
+                        if tok_id in backend.stop_ids:
+                            alive[i] = False
+                    if not any(alive):
+                        break
+                    o = backend._forward_rows(torch.tensor(nxt, device=device)[:, None], past, pos)
+                    past = o.past_key_values
+                    logits = o.logits[:, -1].float()
+                    pos += 1
+                    if cap is not None:
+                        resid_steps.append(cap.snapshot())
+            finally:
+                if cap is not None:
+                    cap.stop()
+            del past
+            probs_cpu = torch.stack(probs_steps, dim=1).double().cpu()  # [n, steps, n_scores]
+        seconds = time.time() - t0
+        out = []
+        for i in range(n):
+            m = len(rows_ids[i])
+            step_probs = [{v: float(probs_cpu[i, k, j]) for j, v in enumerate(score_values)}
+                          for k in range(m)]
+            fed = m - 1 if rows_ids[i][-1] in backend.stop_ids else min(m, len(resid_steps))
+            step_resid = [resid_steps[k][i] for k in range(min(fed, len(resid_steps)))]
+            out.append(self._finish(rows_ids[i], step_probs, step_resid,
+                                    temperature=temperature, seed=seeds[i], budget=budget,
+                                    seconds=seconds, gen_positions=gen_positions,
+                                    batch={"size": n, "row": i, "seeds": seeds}))
+        return out
+
+    def _finish(self, new_ids: list[int], step_probs: list[dict[int, float]],
+                step_resid: list[torch.Tensor], *, temperature: float | None,
+                seed: int | None, budget: int, seconds: float,
+                gen_positions: Sequence[str], batch: dict[str, Any] | None) -> Continuation:
+        """Parse one generated row and locate its positions and residuals."""
+        s = self.session
+        backend, tok, cfg = s.backend, s.backend.tokenizer, s.backend.config
         n_prefix = len(self.ids)
         ids = self.ids + new_ids
         text = tok.decode(ids, skip_special_tokens=False)
@@ -339,7 +441,7 @@ class Branch:
             "n_generated": len(new_ids),
             "hit_max_new_tokens": not stopped and len(new_ids) >= budget,
             "stopped_on": tok.decode([new_ids[-1]]) if stopped else None,
-            "generation_seconds": time.time() - t0,
+            "generation_seconds": seconds, "batch": batch,
             "gen_layers": list(s.gen_layers),
         }
 

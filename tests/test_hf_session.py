@@ -227,3 +227,63 @@ def test_locate_positions_reports_a_straddling_digit(tokenizer):
     assert not odd["pre_score"]["clean"] and "digit token is '10'" in odd["pre_score"]["reason"]
     none = locate_generation_positions(tokenizer, ids, text, digit_char=None, digit_raw=None)
     assert none["pre_score"]["gen_index"] is None and none["pre_score"]["reason"]
+
+
+def test_generate_batch_rows_are_the_seeded_single_streams(harmony, make_prompt):
+    """Each row of a batch is the continuation `generate` gives for that seed:
+    same tokens, same parsed fields, residuals equal to float tolerance."""
+    tok, model = harmony
+    backend = HFHooksBackend(HFConfig(model_id="tiny", residual_dtype="float32"),
+                             model=model, tokenizer=tok)
+    layers = (0, 2, 3)
+    session = HFSession(backend, make_prompt(), gen=GenSpec(max_new_tokens=40), gen_layers=layers)
+    branch = session.branch().feed(session.encode(COT))
+    before = branch.score_probs(FORCED)
+    seeds = [3, 11, 12, 40, 41]
+    batch = branch.generate_batch(seeds, temperature=1.0, max_new_tokens=14)
+    assert [c.meta["seed"] for c in batch] == seeds
+    assert len({tuple(c.generated_ids) for c in batch}) > 1
+    for row, c in enumerate(batch):
+        single = branch.generate(temperature=1.0, seed=seeds[row], max_new_tokens=14)
+        assert c.assistant_ids == single.assistant_ids and c.n_prefix == single.n_prefix
+        assert c.integer == single.integer and c.completion == single.completion
+        assert c.meta["batch"] == {"size": 5, "row": row, "seeds": seeds}
+        assert c.meta["n_generated"] == single.meta["n_generated"]
+        assert sorted(c.residuals) == sorted(single.residuals)
+        for key, vec in single.residuals.items():
+            np.testing.assert_allclose(c.residuals[key], vec, rtol=2e-3, atol=2e-3)
+    assert branch.score_probs(FORCED) == before  # the branch did not move
+    with pytest.raises(ValueError, match="distinct"):
+        branch.generate_batch([1, 1], temperature=1.0)
+    with pytest.raises(ValueError, match="positive"):
+        branch.generate_batch([1, 2], temperature=0.0)
+
+
+def test_generate_batch_rows_that_stop_early(tiny_model, tokenizer, make_prompt):
+    """A row that stops is not disturbed by, and does not disturb, rows that
+    go on: with a stop token made likely, rows end at different lengths and
+    each still equals its single stream."""
+    class EosBias(torch.nn.Module):
+        def __init__(self, inner, eos):
+            super().__init__()
+            self.inner, self.model, self.config, self.eos = inner, inner.model, inner.config, eos
+
+        def forward(self, input_ids, **kw):
+            kw.pop("logits_to_keep", None)
+            out = self.inner(input_ids, **kw)
+            out.logits[:, -1, self.eos] += 4.5
+            return out
+
+    backend = HFHooksBackend(HFConfig(model_id="tiny-eos", residual_dtype="float32"),
+                             model=EosBias(tiny_model, tokenizer.eos_token_id), tokenizer=tokenizer)
+    session = HFSession(backend, make_prompt(), gen=GenSpec(max_new_tokens=30), gen_layers=(1,))
+    branch = session.branch()
+    seeds = list(range(8))
+    batch = branch.generate_batch(seeds, temperature=1.0)
+    lengths = [c.meta["n_generated"] for c in batch]
+    assert len(set(lengths)) > 1 and any(c.meta["stopped_on"] for c in batch)
+    for row, c in enumerate(batch):
+        single = branch.generate(temperature=1.0, seed=seeds[row])
+        assert c.assistant_ids == single.assistant_ids
+        assert c.meta["stopped_on"] == single.meta["stopped_on"]
+        assert c.meta["hit_max_new_tokens"] == single.meta["hit_max_new_tokens"]
