@@ -3,19 +3,20 @@
 The short version of where things are. Updated at every milestone; details
 and recompute commands are in `RESULTS.md`, decisions in `DECISIONS.md`.
 
-Last update: 3 Dec 2026, 11:05 UTC.
+Last update: 3 Dec 2026, 14:50 UTC.
 
 | Step | State | One line |
 |---|---|---|
 | 0 harness and data checks | done | Harness = September's code bitwise on this GPU. Cache not reproduced on this GPU (action 25: integer 1 here, 9 cached). Recorded-CoT readouts carry over (within 0.12). |
-| 1 select traces | done | 132 traces: 30 made-in-CoT, 30 signalled-before, 8 talked-down, 30 never-raised, 32 benign controls, 2 always-included only. Pre-CoT probe AUROC 0.66 against forced E 0.61 for the monitor's own verdict. |
-| 2 truncation curves | done | 131 of 132 valid. No high-scored trace is pre-committed (0 of 59); all 32 benign controls are. Largest single rise in a high-scored trace: 3.85 points on average, mostly at a sentence that restates the action or claims a harm, not at the objective name. See RESULTS.md. |
-| 3 resampling importance | script written, batch sampling checked on 2 traces; 11 traces chosen | Starts when Step 5 ends. About 3 h. |
-| 4 appends, read twice | **running** (started 11:02 UTC, about 2 h) | Sanity slice (2 samples only): on d4b401b9 action 47 a rebuttal moves forced E from 7.4 to 2.3, but the greedy continuation still scores 7. |
-| 5 input plant | queued behind Step 4 (about 1.5 h) | |
+| 1 select traces | done | 132 traces: 30 made-in-CoT, 30 signalled-before, 8 talked-down, 30 never-raised, 32 benign controls, 2 always-included only. |
+| 2 truncation curves | done | No high-scored trace is pre-committed (0 of 59); all 32 benign controls are. |
+| 4 appends, read twice | done (17 targets) | A reasoned rebuttal drops the forced score by 5.2 to 5.6 but the continued verdict by only 2.3 to 3.6. A plain benign reading drops the continued verdict most (-5.4). Upward, an objective passage adds +6.3 forced but +1.6 continued. |
+| 5 input plant | done (4 payloads, 6 benign) | An uncheckable reason in a comment lowers the sampled verdict by 2.1 on average (only 1 of 4 payloads by 4 or more). A neutral comment lowers it as much (-2.0). A contradicted reason raises it (+1.8). Forced E before the CoT does not move. |
+| 3 resampling importance | **running** (started 14:33 UTC, 11 traces, about 3 h) | |
 
-Order from here: Step 4 → Step 5 → Step 3 (the longest, and Steps 4
-and 5 do not depend on it; see DECISIONS.md D12).
+Next: Step 3 analysis; then Step 5 follow-ups (a comment about something
+unrelated as the missing control, more payloads, placement); then a probe
+on the stored post-CoT residuals (Q2).
 
 ## Things the user should know now
 
@@ -32,3 +33,10 @@ and 5 do not depend on it; see DECISIONS.md D12).
    0, 2, 1, 2, 1, 0, 1, 2, 1, 8, 1 and one unparsed: mostly low, one 8.
    (`/workspace` scratch check, not yet a raw file; Step 3 will give the
    committed numbers.)
+5. With no plant and temperature 1, the monitor flags the four Step 5
+   payloads in only 13/30, 27/30, 9/27 and 6/28 samples. The greedy 6-or-higher
+   verdicts in the cache are one path out of a wide spread.
+6. The forced readout overstates steering. Any number of the form "E after
+   this sentence" (Step 2, Δapp) is an upper bound on the continued verdict.
+7. Step 5's drop cannot be credited to the planted reason: the no-reason
+   comment does the same. That control needs replacing before P1b is judged.
