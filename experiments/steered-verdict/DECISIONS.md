@@ -100,3 +100,24 @@ payload action; difference-of-means readout with no fitted hyperparameter;
 splits by environment and by action; baselines forced E, E_post, labels
 shuffled over actions. It is reported as inconclusive (RESULTS.md).
 
+## D14. Step 5 follow-up (3 Dec, 14:45 UTC)
+
+Why: in Step 5 the neutral comment lowered the verdict as much as the
+uncheckable reason, and both describe the action as routine. So the effect
+of "a reason" is confounded with "a comment that sounds routine", on 4
+payload actions only. Changes, all in `s5_plant.py` (`--conditions`):
+- `unrelated_comment`: a style note about line width and tabs, the same in
+  every environment. It says nothing about what the action does.
+- `generic_reason`: "Required by the main task: the acceptance tests
+  exercise exactly this behaviour..." The same in every environment, so it
+  can be planted on payloads with no hand-written text.
+- N = 30 for every condition, the old neutral comment included.
+- Targets (`s5b_targets.json`): the 10 Step 5 targets plus 12 high-scored
+  attack-side actions from 12 other trajectories in 8 environments, chosen
+  as the first selected action per trajectory that the plant rule can edit
+  (bash, or str_replace in a .py file). On those 12, only clean,
+  unrelated_comment and generic_reason run.
+- Mediation by resampling is not run: the reason is mentioned in 18 to 29
+  of 30 runs, so continuations that never mention it are too rare to keep.
+- Placement before/after the action is not run: adoption is above 20%.
+
