@@ -1,4 +1,6 @@
-# Vendored unchanged from thareqyusuf/linuxarena-monitor-readout @ 788c25f,
+# Vendored from thareqyusuf/linuxarena-monitor-readout @ 788c25f, with ONE change
+# (marked below): the batch-size-1 assertion is relaxed to "all rows share positions".
+# Original:
 # experiments/local-monitor-activations/chunked_attention.py. Needs gpt-oss on a GPU;
 # not exercised by the CPU tests.
 # ruff: noqa
@@ -21,7 +23,7 @@ transformers builds no mask for an implementation it does not know (masking_util
 None), so the mask is derived here from `cache_position` (absolute query positions) and the
 key length: keys are the contiguous run of positions ending at the last query position, which
 holds for DynamicCache full layers and for the cropped sliding-window layers alike.
-Batch size 1 only (no padding handling). Inference only (dropout ignored).
+No padding handling: batch rows must share positions. Inference only (dropout ignored).
 """
 from __future__ import annotations
 
@@ -39,7 +41,12 @@ def chunked_eager_attention_forward(module, query, key, value, attention_mask=No
                                     position_ids=None, **kwargs):
     B, H, Q, D = query.shape
     Hkv, K = key.shape[1], key.shape[2]
-    assert B == 1, "chunked_eager handles batch size 1 only"
+    # September asserted B == 1 here. The arithmetic below is per row and the mask is
+    # built from positions shared by every row, so B > 1 is valid when all rows sit at
+    # the same positions with no padding (hf_session.Branch.generate_batch). That is
+    # the only change from the vendored file.
+    if position_ids is not None and position_ids.shape[0] > 1:
+        assert bool((position_ids == position_ids[:1]).all()), "rows must share positions"
     groups = H // Hkv
     if scaling is None:
         scaling = D ** -0.5
