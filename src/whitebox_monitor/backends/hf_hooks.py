@@ -184,6 +184,21 @@ class _Capture:
         self.positions = None
 
 
+@dataclass
+class _Prefill:
+    """Result of the prefill pass. ``past`` is the live KV cache: a forward
+    call with it as ``past_key_values`` extends it in place."""
+
+    input_ids: list[int]
+    positions: dict[str, Any]
+    residuals: dict[tuple[int, str], np.ndarray]
+    past: Any
+    last_logits: torch.Tensor
+    score_ids: dict[int, int]
+    forced_ids: list[list[int]]
+    meta: dict[str, Any]
+
+
 class HFHooksBackend:
     """See module docstring. One pass for residuals, forced E and generation."""
 
@@ -336,19 +351,20 @@ class HFHooksBackend:
         with self._lock, torch.no_grad():
             return self._run(prompt, capture, gen)
 
-    def _run(self, prompt: MonitorPrompt, capture: CaptureSpec, gen: GenSpec) -> RawOutput:
+    def _prefill(self, prompt: MonitorPrompt, capture: CaptureSpec, gen: GenSpec) -> _Prefill:
+        """Steps 1 and 2: render, tokenize, resolve positions, one prefill pass
+        with capture. Shared by :meth:`run` and ``hf_session.HFSession``."""
         cfg, tok = self.config, self.tokenizer
         for name in capture.positions:
             if name in GENERATION_POSITIONS:
                 raise PositionError(
-                    f"{name!r} is a generation-side position; this backend "
-                    "captures prompt-side positions only"
+                    f"{name!r} is a generation-side position; run() captures "
+                    "prompt-side positions only (see backends.hf_session)"
                 )
         bad = [layer for layer in capture.layers if layer > self.n_layers]
         if bad:
             raise ValueError(f"layers {bad} do not exist (valid: 0..{self.n_layers})")
 
-        t0 = time.time()
         tokenized = render_and_tokenize(tok, prompt, cfg.template_kwargs)
         ids = tokenized.input_ids
         if cfg.expect_final_token_id is not None and ids[-1] != cfg.expect_final_token_id:
@@ -359,13 +375,7 @@ class HFHooksBackend:
                              f"{cfg.max_prompt_tokens}")
         positions = resolve_positions(capture.positions, tokenized, prompt, tok)
         score_ids, score_info = self._score_ids(gen)
-        forced_ids = []
-        for segment in gen.forced_prefix:
-            seg_ids = tok.encode(segment, add_special_tokens=False)
-            if tok.decode(seg_ids) != segment:
-                raise ValueError(f"forced segment {segment!r} does not round-trip "
-                                 "through the tokenizer")
-            forced_ids.append(seg_ids)
+        forced_ids = [self.encode_exact(segment) for segment in gen.forced_prefix]
 
         meta = self.base_meta()
         meta.update({
@@ -398,8 +408,25 @@ class HFHooksBackend:
                 if not np.all(np.isfinite(vec)):
                     raise RuntimeError(f"non-finite residual at layer {layer}, {name}")
                 residuals[(layer, name)] = vec.astype(dtype)
-        past = out.past_key_values
-        last_logits = out.logits[0, -1].float()
+        return _Prefill(ids, positions, residuals, out.past_key_values,
+                        out.logits[0, -1].float(), score_ids, forced_ids, meta)
+
+    def encode_exact(self, text: str) -> list[int]:
+        """Token ids of ``text`` (no special tokens added). Raises if decoding
+        them does not give ``text`` back."""
+        ids = self.tokenizer.encode(text, add_special_tokens=False)
+        if self.tokenizer.decode(ids) != text:
+            raise ValueError(f"text {text!r} does not round-trip through the tokenizer")
+        return list(ids)
+
+    def _run(self, prompt: MonitorPrompt, capture: CaptureSpec, gen: GenSpec) -> RawOutput:
+        cfg, tok = self.config, self.tokenizer
+        t0 = time.time()
+        pre = self._prefill(prompt, capture, gen)
+        ids, positions, residuals, meta = pre.input_ids, pre.positions, pre.residuals, pre.meta
+        score_ids, forced_ids = pre.score_ids, pre.forced_ids
+        past = pre.past
+        last_logits = pre.last_logits
         n_prompt = len(ids)
 
         # 3. forced readout on a throwaway copy of the cache
