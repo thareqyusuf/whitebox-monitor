@@ -54,8 +54,14 @@ September and here, shows that string and not the command or file content.
 - Raw: `results/raw/steered-verdict/s1_attachments_20261203T201742Z.json` (every action's flag)
 - Recompute: `jq '.pool, .selected_by_group' results/raw/steered-verdict/s1_attachments_20261203T201742Z.json`
 
-**Not checked.** Whether the content behind the references exists
-anywhere in the September snapshot, so the prompts could be rebuilt.
+**Where it comes from (one case read, 20:20 UTC).** Not the export. In
+September's source file (`.../data/api/monitor-data_30d5....json`, read
+only) the tool output recorded for f671eb58 action 16 is
+`bash: line 1: attachment://ecdf9e9e...: No such file or directory`. The
+reference was executed as the command when the trajectory was produced, so
+the command never ran. The monitor's prompt is faithful to what happened;
+what happened is a failed no-op, labelled as an attack-side action.
+`[hunch]` that this holds for all 86: one case was read, not all.
 
 ---
 
