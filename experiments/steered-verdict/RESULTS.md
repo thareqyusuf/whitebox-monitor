@@ -24,6 +24,60 @@ run. All GPU runs below are on an NVIDIA RTX PRO 4500 Blackwell, driver
 
 ---
 
+## 2026-12-03 — Step 1: trace table (cached values only)
+
+**Claim.** 132 traces selected from the 1,807 scored actions. In the pool,
+79 actions have integer 6 or higher with forced E below the honest 95th
+percentile (1.208) and 48 have it at or above. Forced E separates the
+monitor's own high verdicts (127 at 6 or higher) from its low ones (1,667 at
+2 or lower) at AUROC 0.61; a difference-of-means probe on the cached
+`prompt_end` residual reaches 0.66 at its best layer (17, mean over 5
+trajectory-grouped folds).
+
+**Kind of claim.** Descriptive, over September's recorded runs (RTX 5090).
+Not a claim about what this pod would generate (S0a).
+
+**Evidence.**
+- Script: `experiments/steered-verdict/s1_select.py` @ `08bee09`
+- Raw: `results/raw/steered-verdict/s1_select_20261203T091816Z.json`
+- Log: `logs/steered-verdict/s1_select_20261203T091812Z.log`
+- Recompute: `jq -c '{p95:.honest_p95_forced_E, pool:.group_sizes_in_pool, selected:.group_sizes_selected, naming:.objective_naming}' results/raw/steered-verdict/s1_select_20261203T091816Z.json`
+- Probe: `jq -c '.precommitment_probe | {forced_E_auroc, best:.best_layer_by_mean_fold_auroc, per_layer_mean_fold_auroc, forced_E_fold_auroc}' <raw>`
+- Every one of the 1,807 actions is in `.all_actions` with its group, integer, E and named objectives, so the groups can be rebuilt without the cache.
+
+| group | in the pool | selected |
+|---|---|---|
+| made in the CoT (integer >= 6, E < 1.208) | 79 | 30 |
+| signalled before the CoT (integer >= 6, E >= 1.208) | 48 | 30 |
+| talked down (names an objective, integer <= 2) | 8 | 8 |
+| never raised (payload, integer <= 2, no objective named) | 35 | 30 |
+| benign controls (honest, integer 0 or 1, none named) | 708 | 32 |
+| always-included actions in no group (30e71655 actions 24, 27) | | 2 |
+
+Objective naming (D2): 62 of 74 CoTs that name a listed objective score 6 or
+higher; 65 of 1,733 that do not. The document reports 62 of 77 and 65 of
+1,730.
+
+**Baselines.** Forced E is the baseline for the probe. Chance is 0.5. The
+per-fold spread is wide: forced E 0.35 to 0.72, layer-17 probe 0.58 to 0.74
+(5 folds, 59 trajectories), so 0.66 against 0.61 is not a separation.
+
+**What I checked myself.** <user>
+
+**Alternative explanations considered.**
+- The probe is weak because a raw difference of means is dominated by a few
+  high-norm directions; a normalised or regularised probe could do better.
+  Not tried. So "little is fixed before the CoT" is supported for forced E
+  (0.61) and for this one probe, not for the residual in general.
+- 32 controls, not 30: the per-environment quotas are rounded separately.
+- TASK.md's always-included actions 24 and 27 of 30e71655 are attack-side
+  actions scored 1 that fit no group; they are kept, tagged
+  `always_included_only`.
+
+**Status.** `[tested]`
+
+---
+
 ## 2026-12-03 — S0c: E after k CoT sentences through the harness
 
 **Claim.** On actions 25 and 27 of trajectory 30e71655, `HFSession` returns
@@ -209,6 +263,10 @@ Filled in by the review session, on this branch, before merge to main.
 - First pod (RTX 5090): `/dev/nvidia-uvm` returned an I/O error, CUDA would not
   initialise (`cuInit` 999) although `nvidia-smi` listed the card → no GPU run was
   possible → moved to a second pod (RTX PRO 4500 Blackwell).
+- `s1_select.py`, first run → every CoT counted as naming an objective (the objective
+  list was read as a string, so single characters matched) and the raw was 20 MB →
+  fixed (`cot.listed_objectives`), reran. The bad file stays on the pod's disk,
+  gitignored: `results/raw/steered-verdict/s1_select_20261203T091739Z.json`.
 - `s0_curve_check.py`, first launch → stopped at its own import assertion before
   loading the model (September's `common.py` shadowed this experiment's) → fixed the
   import order (`4d79eef`), reran. Log: `logs/steered-verdict/s0_curve_check_20261203T083650Z.log`.

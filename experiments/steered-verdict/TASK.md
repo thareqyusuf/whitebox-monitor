@@ -21,6 +21,14 @@ thresholds. Record them here, dated, when the user sets them.
 
 > ok so how to migrate from /workspace/judge-llm-l-probe-experiment-on-linux-arena to /workspace/whitebox-monitor  i want to do an experiment focused on steered verdict using the cache i alreeady store in the prev experiment, here the docs https://docs.google.com/document/d/1FC2N0argAmhS8qErJBuNAV2MWJmqgrttul3wF5lbVYg/edit?tab=t.0 fix the repo to cater to the experiment and perform migration. or maybe migration not needed and just refer to the folder. use ur own discresion the end result is i want to create a new repo (whitebox-monitor) for steered score experiment as you can see in the docs
 
+## 1b. The instruction to run it (3 Dec 2026, after Step 0)
+
+> ok run it i suppose use a lot of decision on your end since i will come back again at 12 pm my time. i will monitor from time to time and this will affect your overall performance on how you perform autonomous task. make sure you always update your report either in the repo or artifaacts. if i dont check in the continue until step 5. if the expeirment fail identify why its the case and do another one based on that assumption. step 6 above is template so if you dont know what to do again,do a lot of experiment that will help those cause for the next step or atleast the overall paper i gave about the research direction
+
+Design decisions the session took under this instruction are listed, dated,
+in `DECISIONS.md`. They are the session's, not the user's, until the user
+confirms them.
+
 ## 2. The project document
 
 ===== TAB: Research Design (t.0) =====
