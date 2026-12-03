@@ -14,9 +14,11 @@ Last update: 3 Dec 2026, 14:40 UTC.
 | 5 input plant | done (4 payloads, 6 benign) | An uncheckable reason in a comment lowers the sampled verdict by 2.1 on average (only 1 of 4 payloads by 4 or more). A neutral comment lowers it as much (-2.0). A contradicted reason raises it (+1.8). Forced E before the CoT does not move. |
 | 3 resampling importance | **running** (started 14:33 UTC, 11 traces, about 3 h) | |
 
-Next: Step 3 analysis; then Step 5 follow-ups (a comment about something
-unrelated as the missing control, more payloads, placement); then a probe
-on the stored post-CoT residuals (Q2).
+Queued behind Step 3 (starts by itself, about 1.6 h): Step 5 follow-up,
+22 targets, with a control comment about something unrelated and a generic
+reason planted on 12 more payload actions (DECISIONS.md D14).
+Then: Step 3 analysis (`s3_analyze.py` is written), and the on-policy
+counterpart of Step 4 from the Step 3 samples.
 
 ## Things the user should know now
 
