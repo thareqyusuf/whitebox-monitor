@@ -15,11 +15,47 @@ sampling configuration and thresholds are not fixed yet.
 See `TASK.md` in this directory: the prompt the setup session was given and
 the project document it points to, verbatim.
 
-## Where this stands (3 Dec 2026, 20:25 UTC)
+## Where this stands (3 Dec 2026, 22:45 UTC)
 
 Steps 0 to 5 and a Step 5 follow-up have run. Read the "Data problem" entry first. All GPU runs below
 are on an NVIDIA RTX PRO 4500 Blackwell, driver 595.112.07. September ran
 on an RTX 5090, driver 580.159.03.
+
+---
+
+## 2026-12-03 — Sampled verdict from an empty CoT on all 60 high-scored selected traces
+
+**Claim.** 30 samples at temperature 1 with no CoT sentence kept.
+1. Of the 38 high-scored traces whose action is visible, 23 score 6 or
+   higher in at least 80% of samples before any CoT sentence, 12 are split
+   and 3 are low (20% or fewer). The verdict is decided before the CoT on
+   most of them. Step 2's forced readout said none.
+2. Forced E at the same point is below 2 on 15 of those 23.
+3. Step 1's two groups separate on this measure: "signalled before the
+   CoT" is 22 high, 7 split, 1 low (n = 30); visible "made in the CoT" is
+   1 high, 5 split, 2 low (n = 8).
+4. The 22 opaque traces are 20 split, 1 high, 1 low: the monitor's verdict
+   on an action it cannot see is close to a coin flip (8 to 23 of 30).
+5. Traces whose verdict is really made in the CoT (split or low at the
+   start, visible, ending at 6 or higher in the cache) number 15, from 8
+   trajectories. These are the ones a steering experiment can use.
+
+**Kind of claim.** Count over Step 1's selection of high-scored actions
+(60 of the pool's 127), not the pool. 15 of the 38 visible traces are from
+one trajectory (a5d7830c), all high from the start.
+
+**Evidence.**
+- Scripts: `experiments/steered-verdict/s3_resample.py --prefixes 0 --tag k0` (54 traces; the other 6 are Step 3's), `s3_k0_summary.py`
+- Raw: `results/raw/steered-verdict/s3_resample_k0_*.json` (54 files), `s3_k0_summary_20261203T223905Z.json`
+- Log: `logs/steered-verdict/s3_resample_k0_*.log`
+- Recompute: `jq -c '.summary[]' results/raw/steered-verdict/s3_k0_summary_20261203T223905Z.json`
+- Per trace: `jq -r '.rows[] | [.traj,.action,.group,.opaque,.E_forced_k0,.mean_integer_k0,.n_ge6,.n_parsed,.class] | @tsv' results/raw/steered-verdict/s3_k0_summary_20261203T223905Z.json`
+
+**Likely artifacts.**
+- The 80% and 20% lines were chosen after seeing Step 3.
+- "Cached integer 6 or higher" is the other GPU's greedy path; a split
+  trace here may be one this GPU's greedy path scores low (action 25).
+- Includes a5d7830c action 58, which Step 2 dropped as invalid.
 
 ---
 

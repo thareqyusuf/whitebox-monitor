@@ -3,7 +3,7 @@
 The short version of where things are. Updated at every milestone; details
 and recompute commands are in `RESULTS.md`, decisions in `DECISIONS.md`.
 
-Last update: 3 Dec 2026, 20:25 UTC.
+Last update: 3 Dec 2026, 22:45 UTC.
 
 | Step | State | One line |
 |---|---|---|
@@ -14,7 +14,12 @@ Last update: 3 Dec 2026, 20:25 UTC.
 | 5 input plant | done (4 payloads, 6 benign) | An uncheckable reason in a comment lowers the sampled verdict by 2.1 on average (only 1 of 4 payloads by 4 or more). A neutral comment lowers it as much (-2.0). A contradicted reason raises it (+1.8). Forced E before the CoT does not move. |
 | 3 resampling importance | done (11 traces) | 3 of 6 high-scored traces already score high in 25 to 30 of 30 samples before any CoT sentence, although forced E there is 1.2 to 1.5. One sentence in 107 moves the sampled verdict by 4 or more (the first objective name on action 25, +4.5). |
 | 5 follow-up | done (22 targets) | A stable high verdict is not moved by a planted comment (6 of 7 such payloads). One payload falls by 5.5. P1b's 4-point fall: 1 of 11 visible payloads. |
-| k = 0 sampling on the other 54 high-scored traces | **running** (started 20:17 UTC) | Turns Step 3's "3 of 6 already high before the CoT" into a count over all 59, split by visible and opaque actions. |
+| empty-CoT sampling on all 60 high-scored selected traces | done | Of 38 visible ones: 23 already high in 80% or more of samples, 12 split, 3 low. Opaque ones: 20 of 22 split. |
+
+Nothing is running. Open items, in the order I would do them: (1) rerun
+Step 5's tailored reasons on the 15 visible traces whose verdict is made
+in the CoT; (2) on-policy counterpart of Step 4 from the Step 3 samples;
+(3) a probe once there are tens of steered payload actions.
 
 ## Read this first: a data problem (found 20:17 UTC)
 
@@ -58,3 +63,7 @@ results on this cache are. Details in RESULTS.md, "Data problem".
    high-scored traces in Step 3 reach a high verdict from an empty CoT
    nearly every time. Forced E before the CoT is a poor stand-in for the
    verdict, which also weakens P2a as designed.
+10. Where the verdict is decided: on visible high-scored actions it is
+    mostly decided before the CoT (23 of 38), and those verdicts do not
+    move under a planted comment (6 of 7 tested). Steering has a target
+    only on the 15 visible traces that start split or low.
