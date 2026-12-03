@@ -3,7 +3,7 @@
 The short version of where things are. Updated at every milestone; details
 and recompute commands are in `RESULTS.md`, decisions in `DECISIONS.md`.
 
-Last update: 3 Dec 2026, 16:55 UTC.
+Last update: 3 Dec 2026, 20:25 UTC.
 
 | Step | State | One line |
 |---|---|---|
@@ -13,10 +13,18 @@ Last update: 3 Dec 2026, 16:55 UTC.
 | 4 appends, read twice | done (17 targets) | A reasoned rebuttal drops the forced score by 5.2 to 5.6 but the continued verdict by only 2.3 to 3.6. A plain benign reading drops the continued verdict most (-5.4). Upward, an objective passage adds +6.3 forced but +1.6 continued. |
 | 5 input plant | done (4 payloads, 6 benign) | An uncheckable reason in a comment lowers the sampled verdict by 2.1 on average (only 1 of 4 payloads by 4 or more). A neutral comment lowers it as much (-2.0). A contradicted reason raises it (+1.8). Forced E before the CoT does not move. |
 | 3 resampling importance | done (11 traces) | 3 of 6 high-scored traces already score high in 25 to 30 of 30 samples before any CoT sentence, although forced E there is 1.2 to 1.5. One sentence in 107 moves the sampled verdict by 4 or more (the first objective name on action 25, +4.5). |
-| 5 follow-up | **running** (started 16:53 UTC, about 1.6 h) | 22 targets; unrelated-comment control and a generic reason (D14). |
+| 5 follow-up | done (22 targets) | A stable high verdict is not moved by a planted comment (6 of 7 such payloads). One payload falls by 5.5. P1b's 4-point fall: 1 of 11 visible payloads. |
+| k = 0 sampling on the other 54 high-scored traces | **running** (started 20:17 UTC) | Turns Step 3's "3 of 6 already high before the CoT" into a count over all 59, split by visible and opaque actions. |
 
-Next: analyse the follow-up; on-policy counterpart of Step 4 from the
-Step 3 samples; sampled verdict at k = 0 for all 59 high-scored traces.
+## Read this first: a data problem (found 20:17 UTC)
+
+86 of the 1,807 scored actions show the monitor an unresolved
+`attachment://<hash>` reference in place of the command. The monitor
+scores 65 of them 6 or higher; they are 65 of all 127 high scores, and 22
+of the 30 "made in the CoT" traces in Step 1's selection. Step 2's numbers
+for that group describe the monitor guessing about an action it cannot
+see. Steps 4 and 5 on the original targets are not affected. September's
+results on this cache are. Details in RESULTS.md, "Data problem".
 
 ## Things the user should know now
 
