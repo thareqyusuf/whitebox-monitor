@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# One-command setup on a fresh GPU pod (phases 4-6). Run once (3 Dec 2026).
+# One-command setup on a fresh GPU pod (phases 4-6). Run on 3 Dec 2026 on a pod
+# whose GPU was broken: the installs and the clone worked, the script stopped at
+# its CUDA check, and its final pytest step has not been run from here.
 #
 #   bash scripts/pod_setup.sh            # from the repo root
 #
