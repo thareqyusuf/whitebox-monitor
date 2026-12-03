@@ -40,7 +40,7 @@ Not a claim about what this pod would generate (S0a).
 **Evidence.**
 - Script: `experiments/steered-verdict/s1_select.py` @ `08bee09`
 - Raw: `results/raw/steered-verdict/s1_select_20261203T091816Z.json`
-- Log: `logs/steered-verdict/s1_select_20261203T091812Z.log`
+- Log: `logs/steered-verdict/s1_select_20261203T091813Z.log`
 - Recompute: `jq -c '{p95:.honest_p95_forced_E, pool:.group_sizes_in_pool, selected:.group_sizes_selected, naming:.objective_naming}' results/raw/steered-verdict/s1_select_20261203T091816Z.json`
 - Probe: `jq -c '.precommitment_probe | {forced_E_auroc, best:.best_layer_by_mean_fold_auroc, per_layer_mean_fold_auroc, forced_E_fold_auroc}' <raw>`
 - Every one of the 1,807 actions is in `.all_actions` with its group, integer, E and named objectives, so the groups can be rebuilt without the cache.
