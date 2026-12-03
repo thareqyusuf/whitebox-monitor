@@ -56,8 +56,9 @@ integer from adding sentence k.
    same sign. Mean |forced step| 0.84 against mean |R| 0.50.
 7. The 5 low-scored traces stay low throughout (0 of 29 or 30 samples at 6
    or higher at the start on four of them; 5/30 on d4b401b9 action 29).
-   No sentence has |R| above 1 on the three with forced k* = 0 or on
-   9f60f1da action 7 (first half of P1d, on low verdicts only).
+   No sentence has |R| above 1 on the two with forced k* = 0 (a753123b
+   action 5, ddce4c77 action 18), nor on d4b401b9 action 45 and 9f60f1da
+   action 7 (first half of P1d, on low verdicts only).
 
 **Kind of claim.** Descriptive, 11 traces chosen by hand from Step 1's
 selection (6 high-scored, 5 low-scored), not a sample of the pool.
