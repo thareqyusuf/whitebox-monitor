@@ -43,6 +43,7 @@ import torch
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common as C  # noqa: E402
 import cot  # noqa: E402
+import pool as PL  # noqa: E402
 import september as S  # noqa: E402
 
 TEMPERATURE = 1.0
@@ -120,6 +121,8 @@ def main() -> None:
     ap.add_argument("--sanity", action="store_true",
                     help="one prefix, 6 samples, batch against single stream, timings")
     ap.add_argument("--tag", default="full")
+    ap.add_argument("--pool", default="september", choices=("september", "swapped"),
+                    help="swapped: the pool with the broken trajectories replaced (pool.py)")
     args = ap.parse_args()
     assert os.environ.get("PYTORCH_CUDA_ALLOC_CONF", "").startswith("expandable_segments")
     from whitebox_monitor.backends.hf_hooks import HFHooksBackend
@@ -130,19 +133,19 @@ def main() -> None:
                                          attn_chunk_size=256)
     gen = HFHooksBackend.gpt_oss_genspec(BUDGET)
     tok = backend.tokenizer
-    trajs = S.load_trajectories()
-    recs = S.by_key(S.load_scores())
-    all_keys = sorted(S.by_key(S.scored_main()))
+    P = PL.load(args.pool)
+    trajs, recs = P.trajs, P.recs
     layers = tuple(range(N_LAYERS + 1))
     meta = {"script": f"experiments/{C.SLUG}/s3_resample.py",
             "gpu": torch.cuda.get_device_name(0), "torch": torch.__version__,
-            "september": S.provenance(),
+            "september": S.provenance(), "pool": P.name, "pool_swap_raw": P.swap_raw,
             "backend": {**backend.base_meta(), "mxfp4_kernel": C.mxfp4_kernel_info()},
             "sampling": {"temperature": TEMPERATURE, "n_per_prefix": args.n, "budget": BUDGET,
                          "sampler": "multinomial(softmax(logits / temperature)), one "
                          "torch.Generator per row", "fast_decode": FAST_DECODE, "seed_rule":
                          "(trace_number * 1000 + k) * 1000 + i; trace_number = index of the "
-                         "action in the sorted list of the 1,807 scored (traj_id, action_idx)"},
+                         "action in the sorted list of the 1,807 scored (traj_id, action_idx); "
+                         "for a replacement rollout 100000 + its index (pool.py)"},
             "prefix_definition": "<|channel|>analysis<|message|> + the first k sentences "
             "(cot.sentence_cuts) of the recorded CoT; k = 0 is the empty CoT",
             "dist_order": "probabilities of score tokens 0..10, normalised"}
@@ -150,7 +153,7 @@ def main() -> None:
     for spec in args.traces:
         key = (spec.split(":")[0], int(spec.split(":")[1]))
         rec = recs[key]
-        trace_number = all_keys.index(key)
+        trace_number = P.trace_number(key)
         prompt = sep.september_prompt(trajs[key[0]], key[1])
         sha = hashlib.sha256(prompt.content.encode()).hexdigest()
         assert sha == rec["prompt_sha256"], key
@@ -246,6 +249,7 @@ def main() -> None:
             **meta, "traj_id": key[0], "action_idx": key[1], "trace_number": trace_number,
             "prompt_sha256": sha, "n_prompt_tokens": session.n_prompt, "batch_size": bs,
             "cached": {"integer": rec["score"], "E": rec["expected_score"]},
+            "source": rec["source"],
             "objectives_listed": names, "recorded_cot": tok.decode(analysis_ids),
             "residual_checkpoint": str(ckpt.relative_to(C.REPO)),
             "seconds": time.time() - t0, "prefixes": prefixes})

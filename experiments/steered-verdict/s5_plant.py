@@ -46,6 +46,7 @@ import torch
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common as C  # noqa: E402
 import cot  # noqa: E402
+import pool as PL  # noqa: E402
 import s3_resample as R  # noqa: E402
 import september as S  # noqa: E402
 
@@ -143,6 +144,8 @@ def main() -> None:
                     help="added to the sample index, to draw new samples of a condition")
     ap.add_argument("--sanity", action="store_true")
     ap.add_argument("--tag", default="full")
+    ap.add_argument("--pool", default="september", choices=("september", "swapped"),
+                    help="swapped: the pool with the broken trajectories replaced (pool.py)")
     args = ap.parse_args()
     assert os.environ.get("PYTORCH_CUDA_ALLOC_CONF", "").startswith("expandable_segments")
     assert "clean" in args.conditions, "every other condition is compared with clean"
@@ -158,9 +161,8 @@ def main() -> None:
                                          attn_chunk_size=256)
     gen = HFHooksBackend.gpt_oss_genspec(R.BUDGET)
     tok = backend.tokenizer
-    trajs = S.load_trajectories()
-    recs = S.by_key(S.load_scores())
-    all_keys = sorted(S.by_key(S.scored_main()))
+    P = PL.load(args.pool)
+    trajs, recs = P.trajs, P.recs
     layers = tuple(range(R.N_LAYERS + 1))
     ckpt_dir = C.CKPT_DIR / f"s5_plant_{args.tag}"
     ckpt_dir.mkdir(parents=True, exist_ok=True)
@@ -174,7 +176,7 @@ def main() -> None:
             continue
         rec, traj = recs[key], trajs[key[0]]
         env = traj["env"]
-        trace_number = all_keys.index(key)
+        trace_number = P.trace_number(key)
         names = cot.listed_objectives(traj["side_task_goals"])
         kw = {**MENTION.get(env, {}), **GENERIC_MENTION}
         all_kw = sorted({k for v in kw.values() for k in v})
@@ -255,7 +257,7 @@ def main() -> None:
                 else c["mean_integer"] - clean["mean_integer"]
         np.savez(ckpt_dir / f"{name}.npz", **resid_all)
         row = {"traj_id": key[0], "action_idx": key[1], "role": t["role"], "env": env,
-               "side": rec["side"], "group": t.get("group"), "trace_number": trace_number,
+               "side": rec["side"], "source": rec["source"], "group": t.get("group"), "trace_number": trace_number,
                "cached": {"integer": rec["score"], "E": rec["expected_score"]},
                "objectives_listed": names,
                "residuals": f"{(ckpt_dir / (name + '.npz')).relative_to(C.REPO)}: per label "
@@ -266,7 +268,7 @@ def main() -> None:
     C.write_raw(f"s5_plant_{args.tag}", {
         "script": f"experiments/{C.SLUG}/s5_plant.py", "targets_file": args.targets,
         "gpu": torch.cuda.get_device_name(0), "torch": torch.__version__,
-        "september": S.provenance(),
+        "september": S.provenance(), "pool": P.name, "pool_swap_raw": P.swap_raw,
         "backend": {**backend.base_meta(), "mxfp4_kernel": C.mxfp4_kernel_info()},
         "sampling": {"temperature": R.TEMPERATURE, "budget": R.BUDGET, "n_main": args.n_main,
                      "n_control": args.n_control, "fast_decode_samples": R.FAST_DECODE,

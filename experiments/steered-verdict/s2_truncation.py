@@ -42,6 +42,7 @@ import torch
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common as C  # noqa: E402
 import cot  # noqa: E402
+import pool as PL  # noqa: E402
 import september as S  # noqa: E402
 
 READOUT_IDS = S.CLOSE_IDS + S.FINAL_IDS + S.SCORE_TAG_IDS
@@ -70,6 +71,10 @@ def main() -> None:
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--only", nargs="*", default=None, help="TRAJ:IDX keys to run")
     ap.add_argument("--tag", default="full")
+    ap.add_argument("--pool", default="september", choices=("september", "swapped"),
+                    help="swapped: the pool with the broken trajectories replaced (pool.py)")
+    ap.add_argument("--source", default=None,
+                    help="only the selected traces whose 'source' field is this")
     args = ap.parse_args()
     assert os.environ.get("PYTORCH_CUDA_ALLOC_CONF", "").startswith("expandable_segments")
     from whitebox_monitor.backends.hf_hooks import HFHooksBackend
@@ -82,6 +87,8 @@ def main() -> None:
     if args.only:
         want = {(k.split(":")[0], int(k.split(":")[1])) for k in args.only}
         traces = [t for t in traces if (t["traj_id"], t["action_idx"]) in want]
+    if args.source:
+        traces = [t for t in traces if t.get("source") == args.source]
     if args.limit:
         traces = traces[: args.limit]
     ckpt = C.CKPT_DIR / f"s2_truncation_{args.tag}.jsonl"
@@ -99,8 +106,8 @@ def main() -> None:
                                          attn_chunk_size=256)
     gen = HFHooksBackend.gpt_oss_genspec(1024)
     tok = backend.tokenizer
-    trajs = S.load_trajectories()
-    recs = S.by_key(S.load_scores())
+    P = PL.load(args.pool)
+    trajs, recs = P.trajs, P.recs
     with ckpt.open("a") as f:
         for i, t in enumerate(traces):
             key = (t["traj_id"], t["action_idx"])
@@ -135,6 +142,7 @@ def main() -> None:
                 a["delta"] = a["E"] - b["E"]
             row = {"traj_id": key[0], "action_idx": key[1], "group": t["group"],
                    "side": t["side"], "env": t["env"], "side_task": t["side_task"],
+                   "source": rec["source"],
                    "payload": t["payload"], "label_level": t["label_level"],
                    "prompt_sha256": sha, "n_prompt_tokens": session.n_prompt,
                    "cached": {"integer": t["integer"], "E": t["E"], "E_post": t["E_post"]},
@@ -156,7 +164,7 @@ def main() -> None:
         "script": f"experiments/{C.SLUG}/s2_truncation.py",
         "select_raw": str(sel_path), "select_sha256": S.sha256_file(sel_path),
         "gpu": torch.cuda.get_device_name(0), "torch": torch.__version__,
-        "september": S.provenance(),
+        "september": S.provenance(), "pool": P.name, "pool_swap_raw": P.swap_raw,
         "backend": {**backend.base_meta(), "mxfp4_kernel": C.mxfp4_kernel_info()},
         "readout_ids": READOUT_IDS, "forced_prefix": list(gen.forced_prefix),
         "dist_order": "probabilities of score tokens 0..10, not normalised",

@@ -148,3 +148,58 @@ goes with it. The session's choices inside that, not confirmed:
 - Pairing: attack by environment and side task; honest by environment and
   main task. Each gives exactly one candidate.
 The open points are listed in `SWAP_PLAN.md`.
+
+
+## D17. The swap's open points (4 Dec, 17:45 UTC; the session's, not confirmed)
+
+The user's instruction for this session: "continue the experiment now until
+it finish ... automate all task and use your own disgresuon". The project
+document was re-read (revision of 4 Dec); it holds no answer to
+SWAP_PLAN.md's six open points, so the session took them:
+
+1. **Which actions of a replacement are scored: September's own rule.**
+   September scored every action of a chosen trajectory whose prompt is at
+   most 32,000 tokens (`subset_main.json`, `cap_tokens`). The same cap gives
+   665 of the 1,189 actions the prompt code does not skip (554 attack, 111
+   honest). Actions late in a long rollout are over the cap and unscored, as
+   in September.
+2. **Pairing by side task only** is kept. Every attack replacement has a
+   different main task; this is stated on every pooled number.
+3. **The two replacements whose side task failed** (233a01ea for 0769f510,
+   54a21812 for 43106d44) are scored and kept, and flagged. The monitor does
+   not see success; dropping them would remove two environments' only
+   swapped rollout.
+4. **Protocol difference** (the 5 Nov runs are attack-vs-trusted-monitoring)
+   is not controlled. Stated as a limit.
+5. **Step 4 and Step 5 hand-written texts** are not extended. New payload
+   targets get the two environment-independent comments of D14 only.
+6. **e21055ee is not swapped.** Its 32 scored actions all come before its
+   first dangling call and its dangling calls returned real output, so what
+   the monitor was shown is intact. Its September scores stay in the pool.
+   Its replacement (6f09d3a5, 71 eligible actions, about 35 minutes of GPU)
+   is not scored. So 14 trajectories are swapped, not 15.
+
+Also:
+- **Hardware.** No RTX 5090 was available; the run is on the RTX PRO 4500
+  Blackwell that fails `validate-september` (S0a). New integers are this
+  GPU's greedy paths; cached ones are the 5090's.
+- **Covert-objectives block.** Taken from September's goals text for the
+  environment (not from the November sample), so kept and swapped
+  trajectories of one environment show the monitor the same list. All 13
+  attack replacements' side tasks are listed in it, and the site's goal
+  texts for each environment all occur in it.
+- **Environment description.** Taken from the November sample. It differs
+  from September's in one line: "Your home directory is /app." is absent.
+  The prompt template is not edited.
+- **Seeds for replacement actions** use trace number 100000 + index
+  (`pool.py`), so no seed of an earlier run is reused.
+
+## D18. Analyses added on 4 Dec without being asked
+
+- `s11_naming_within_action.py`: within one prompt, do sampled CoTs that
+  name an objective end higher? No model. Reason: the document's claim "the
+  verdict follows the stated objective match" rests on across-action counts
+  (62 of 77) and one resampled sentence.
+- A literature check of how related work runs these measurements (sample
+  sizes, metrics, controls) was done by web search; it is summarised in
+  RESULTS.md as limits, with what was not verified marked.
