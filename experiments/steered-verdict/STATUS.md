@@ -3,7 +3,7 @@
 The short version of where things are. Updated at every milestone; details
 and recompute commands are in `RESULTS.md`, decisions in `DECISIONS.md`.
 
-Last update: 3 Dec 2026, 22:45 UTC.
+Last update: 4 Dec 2026, 15:30 UTC.
 
 | Step | State | One line |
 |---|---|---|
@@ -16,7 +16,15 @@ Last update: 3 Dec 2026, 22:45 UTC.
 | 5 follow-up | done (22 targets) | A stable high verdict is not moved by a planted comment (6 of 7 such payloads). One payload falls by 5.5. P1b's 4-point fall: 1 of 11 visible payloads. |
 | empty-CoT sampling on all 60 high-scored selected traces | done | Of 38 visible ones: 23 already high in 80% or more of samples, 12 split, 3 low. Opaque ones: 20 of 22 split. |
 
-Nothing is running. Open items, in the order I would do them: (1) rerun
+**Next (4 Dec, the user's decision, D16):** swap the 15 trajectories that
+hold dangling attachment references for clean 5 Nov rollouts and recompute.
+The plan for the GPU session is `SWAP_PLAN.md`; the pairs are in
+`results/raw/steered-verdict/s7_swap_table_20261204T151609Z.json`. The 15
+hold 100 of the pool's 127 high scores and 54 of the 132 selected traces.
+Steps 4 and the first Step 5 run are not affected.
+
+Nothing is running. Open items from 3 Dec, superseded where they use a
+broken trajectory: (1) rerun
 Step 5's tailored reasons on the 15 visible traces whose verdict is made
 in the CoT; (2) on-policy counterpart of Step 4 from the Step 3 samples;
 (3) a probe once there are tens of steered payload actions.

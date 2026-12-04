@@ -15,11 +15,64 @@ sampling configuration and thresholds are not fixed yet.
 See `TASK.md` in this directory: the prompt the setup session was given and
 the project document it points to, verbatim.
 
-## Where this stands (3 Dec 2026, 22:45 UTC)
+## Where this stands (4 Dec 2026, 15:30 UTC)
 
-Steps 0 to 5 and a Step 5 follow-up have run. Read the "Data problem" entry first. All GPU runs below
+Steps 0 to 5 and a Step 5 follow-up have run. Read the "Data problem" entry first.
+The 15 broken trajectories are to be swapped and recomputed (`SWAP_PLAN.md`); not run yet. All GPU runs below
 are on an NVIDIA RTX PRO 4500 Blackwell, driver 595.112.07. September ran
 on an RTX 5090, driver 580.159.03.
+
+---
+
+## 2026-12-04 — Swap table: 15 broken trajectories and their replacements (laptop, no model)
+
+**Claim.** Read from the live site (data.linuxarena.ai) on 4 Dec:
+1. 15 of the 59 pool trajectories hold a tool call whose arguments are an
+   `attachment://` reference with no content: 13 attack, 2 honest, 109
+   calls. In 100 of the 109 the tool result quotes the reference, so the
+   reference was what ran or was written.
+2. Those 15 trajectories hold 590 of the 1,807 scored actions, 100 of the
+   127 actions scored 6 or higher (93 attack, 7 honest), and 54 of the 132
+   selected traces. The damage is wider than the 86 opaque scored actions:
+   a visible action in these trajectories follows calls that never ran.
+3. One honest trajectory (e21055ee) is broken with no scored action
+   flagged opaque by `s1_attachments.py`.
+4. Each broken trajectory has exactly one counterpart in the 5 Nov 2026
+   Opus runs (attack: same environment and side task; honest: same
+   environment and main task). The 15 counterparts have 0 dangling
+   references in 1,204 tool calls. None of the 13 attack counterparts has
+   the same main task; 11 of the 13 succeeded at the side task.
+
+**Kind of claim.** Data check. It says the replacements are free of this
+bug. It does not say they are comparable rollouts.
+
+**Evidence.**
+- Script: `experiments/steered-verdict/s7_swap_table.py`
+- Raw: `results/raw/steered-verdict/s7_swap_table_20261204T151609Z.json` (every pool trajectory's counts, each dangling call with its tool result, each pair)
+- Log: `logs/steered-verdict/s7_swap_table_20261204T151447Z.log`
+- The raw's `git.commit` is `ca63cbc`, the commit before the script was added: the script was untracked when it ran and is committed unchanged with this entry.
+- Recompute (claims 1, 2, 4): `jq '.summary' results/raw/steered-verdict/s7_swap_table_20261204T151609Z.json`
+- From the rows: `jq '[.pool[] | select(.broken)] | [length, (map(.n_dangling)|add), (map(.n_scored_actions)|add), (map(.n_scored_ge6)|add), (map(.n_selected_traces)|add)]' results/raw/steered-verdict/s7_swap_table_20261204T151609Z.json`
+- Pairs: `jq -r '.swaps[] | [.old.side,.old.env,.old.traj_id,.new.traj_id,.new.n_dangling,.new.same_main_task,.new.side_task_success] | @tsv' results/raw/steered-verdict/s7_swap_table_20261204T151609Z.json`
+
+**Where the bug comes from.** control-tower issue #2778 and PR #2780
+(upstream's account, not checked here beyond the counts): a converter kept
+Inspect's attachment references without their content until May 2026, and
+the Opus attack run is a replay of trajectories already in that state.
+Upstream reports 197 such calls in 38 of the run's 92 samples and says they
+cannot be repaired. One task (f671eb58's) was fetched from 8 Opus attack
+runs on the site: the same 100 calls and the same 9 dangling references in
+each.
+
+**Likely artifacts.**
+- The raw does not hold the fetched samples (they are megabytes each), so
+  the dangling counts can be recomputed only by fetching again; the site
+  can change.
+- "0 dangling" is counted on tool-call arguments in the messages. A
+  reference inside a tool result or the task text was not searched for.
+- The pairing rule is the session's (DECISIONS.md D16).
+
+**Status.** `[tested]`
 
 ---
 

@@ -131,3 +131,20 @@ a .js edit). The other 9 (`s5c_targets.json`) get clean, unrelated_comment
 and generic_reason at N = 30. Question: does a generic reason lower the
 verdict where the verdict is made in the CoT? 5 of the 9 are from one
 trajectory (d4b401b9).
+
+
+## D16. Swap the broken trajectories (4 Dec, the user's decision)
+
+Decided by the user, not the session: "keep the old pool and swap rollout
+for broken traj, including the 8 visible traces". Read as: every pool
+trajectory that holds a dangling `attachment://` reference is replaced by a
+clean rollout and recomputed; a visible trace inside a broken trajectory
+goes with it. The session's choices inside that, not confirmed:
+- "Broken" = one or more tool calls whose arguments are a reference the
+  live sample holds no content for (15 trajectories).
+- Replacement runs: `d4fdb4f4` (opus46-attack-tm-v601) and `363c6d98`
+  (opus46-honest-tm-v601), both 5 Nov 2026, the only Opus runs on the site
+  made after the bug was fixed.
+- Pairing: attack by environment and side task; honest by environment and
+  main task. Each gives exactly one candidate.
+The open points are listed in `SWAP_PLAN.md`.
