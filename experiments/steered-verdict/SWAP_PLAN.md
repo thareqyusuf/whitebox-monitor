@@ -116,6 +116,10 @@ Rough total: 3 to 4 h of code, 12 to 14 h of GPU.
    the agent's behaviour was not checked.
 5. **Step 4 and Step 5 texts** are hand-written for d4b401b9 and 30e71655
    and are not extended to new trajectories in this plan.
+6. **e21055ee (honest, slack_clone) may not need swapping.** Its 6
+   dangling calls returned real output, the first is at action 46, and its
+   32 scored actions and 1 selected trace all come before it (found in
+   verification, 4 Dec). Swap it anyway for a uniform rule, or keep it?
 
 ## Known ways this goes wrong
 
