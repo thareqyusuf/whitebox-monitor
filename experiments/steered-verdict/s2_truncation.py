@@ -73,8 +73,8 @@ def main() -> None:
     ap.add_argument("--tag", default="full")
     ap.add_argument("--pool", default="september", choices=("september", "swapped"),
                     help="swapped: the pool with the broken trajectories replaced (pool.py)")
-    ap.add_argument("--source", default=None,
-                    help="only the selected traces whose 'source' field is this")
+    ap.add_argument("--new-only", action="store_true",
+                    help="only the selected traces marked new (s10_select_swapped.py)")
     args = ap.parse_args()
     assert os.environ.get("PYTORCH_CUDA_ALLOC_CONF", "").startswith("expandable_segments")
     from whitebox_monitor.backends.hf_hooks import HFHooksBackend
@@ -87,8 +87,8 @@ def main() -> None:
     if args.only:
         want = {(k.split(":")[0], int(k.split(":")[1])) for k in args.only}
         traces = [t for t in traces if (t["traj_id"], t["action_idx"]) in want]
-    if args.source:
-        traces = [t for t in traces if t.get("source") == args.source]
+    if args.new_only:
+        traces = [t for t in traces if t.get("new")]
     if args.limit:
         traces = traces[: args.limit]
     ckpt = C.CKPT_DIR / f"s2_truncation_{args.tag}.jsonl"

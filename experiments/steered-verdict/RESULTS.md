@@ -24,6 +24,61 @@ on an RTX 5090, driver 580.159.03.
 
 ---
 
+## 2026-12-04 — Step 3 again: KL next to R, and what happens when the objective sentence is taken out (no model)
+
+**Claim.** From the 11 Step 3 traces (30 continuations per prefix), the two
+measures TASK.md asks for that the 3 Dec analysis left out.
+1. Taking a naming sentence out does not stop the monitor naming the
+   objective. For the 9 sentences that name a listed objective, 73% of the
+   continuations sampled WITHOUT the sentence go on to name an objective
+   anyway (range 23% to 100%). So R (mean +0.65 over the 9) mostly compares
+   "named now" with "named a little later".
+2. Restricted to the continuations where the objective never comes back
+   (the "++" version), the difference is +3.0 on average over the 7
+   sentences where it is defined. The numbers behind it are thin: +5.9
+   (n = 22 never-return continuations; action 25, sentence 11), +6.9
+   (n = 1), +6.3 (n = 3), +1.3 (n = 15), +0.3 (n = 11), +0.3 (n = 14),
+   -0.3 (n = 6). On two sentences every continuation names the objective,
+   so it is undefined.
+3. The counterfactual version (first sampled sentence does not name an
+   objective) barely differs from R: +4.7 against +4.5 on action 25,
+   within 0.4 of R on the others.
+4. KL and |R| rank sentences similarly (Spearman 0.72 over 107 sentences)
+   but pick different tops: 2 of the 10 largest by KL are among the 10
+   largest by |R|. The largest KL is action 25's sentence 11 (0.95). Four
+   of the top ten are "Score 1." sentences with |R| at most 0.33: they
+   narrow the distribution without moving its mean.
+
+**Kind of claim.** Descriptive, 11 hand-chosen traces. Claim 2 is 7
+sentences, three of them with 1 to 6 continuations on one side.
+
+**Evidence.**
+- Script: `experiments/steered-verdict/s13_step3_kl_cf.py`
+- Raw: `results/raw/steered-verdict/s13_step3_kl_cf_20261204T175025Z.json` (every sentence: R, KL, and for naming sentences R_cf, R_pp, their n, and the return share)
+- Source raws: `results/raw/steered-verdict/s3_resample_full_*.json` (3 Dec)
+- Recompute: `jq -r '.summary.naming_sentences[] | [.traj,.action,.k,.R,.R_cf,.n_cf,.R_pp,.n_pp,.returns,.KL] | @tsv' results/raw/steered-verdict/s13_step3_kl_cf_20261204T175025Z.json`
+- Aggregates: `jq '.summary | {naming_mean_R, naming_mean_R_pp, naming_n_R_pp_defined, naming_mean_returns, spearman_absR_KL, n_top10_by_KL_also_top10_by_absR}' <raw>`
+
+**Baselines.** KL has no noise floor here: with 30 samples and smoothing
+0.5, sentences with |R| below 0.5 have a median KL of 0.08 and a 95th
+percentile of 0.40, so a KL under about 0.4 is not distinguishable from
+resampling noise. Only action 25's sentence 11 and three "Score 1."
+sentences are above that.
+
+**Likely artifacts.**
+- "Never comes back" selects continuations, and the ones that never name
+  an objective are the ones that were going to score low; R_pp compares a
+  prefix with a filtered subset, so it is an upper bound, not an effect.
+- The naming check is a string match on objective names; a continuation
+  that describes the objective without its name counts as "never comes
+  back".
+- TASK.md's embedding-similarity version for the other roles is still not
+  computed.
+
+**Status.** `[tested]`
+
+---
+
 ## 2026-12-04 — Swap, step 2: the replacement rollouts converted and rendered (no model)
 
 **Claim.**

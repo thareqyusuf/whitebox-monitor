@@ -26,6 +26,7 @@
 from __future__ import annotations
 
 import json
+import os
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -53,6 +54,11 @@ class Pool:
 
 
 def swap_score_raw() -> Path:
+    """The scoring raw the swapped pool reads. SWAP_SCORE_RAW overrides it
+    (used to test on a partial collect; SWAP_ALLOW_PARTIAL=1 then lets
+    trajectories without replacement scores drop out of the pool)."""
+    if os.environ.get("SWAP_SCORE_RAW"):
+        return Path(os.environ["SWAP_SCORE_RAW"]).resolve()
     return swap.latest_raw("s9_swap_score_full")
 
 
@@ -78,7 +84,7 @@ def load(name: str = "september") -> Pool:
     broken = [w["old"]["traj_id"] for w in s7["swaps"]]
     out = [t for t in broken if not t.startswith(KEEP_OLD)]
     missing = sorted(set(out) - set(replaced))
-    if missing:
+    if missing and not os.environ.get("SWAP_ALLOW_PARTIAL"):
         raise ValueError(f"no replacement scores for {missing}")
     recs = {k: r for k, r in recs.items() if k[0] not in out}
     swap_keys = sorted((r["traj_id"], int(r["action_idx"])) for r in new_rows)
@@ -92,4 +98,5 @@ def load(name: str = "september") -> Pool:
         trajs[t] = new_trajs[t]
     scored = sorted([k for k in sept_scored if k[0] not in out]
                     + [k for k in swap_keys if recs[k]["score"] is not None])
-    return Pool(name, trajs, recs, scored, numbers, out, str(raw_path.relative_to(C.REPO)))
+    rel = raw_path.relative_to(C.REPO) if raw_path.is_relative_to(C.REPO) else raw_path
+    return Pool(name, trajs, recs, scored, numbers, out, str(rel))
