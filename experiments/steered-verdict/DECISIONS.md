@@ -203,3 +203,38 @@ Also:
 - A literature check of how related work runs these measurements (sample
   sizes, metrics, controls) was done by web search; it is summarised in
   RESULTS.md as limits, with what was not verified marked.
+
+## D19. Placement pilot (5 Dec, 00:40 UTC; the user's direction in chat, details mine)
+
+The user asked where text has to sit to steer the verdict, other than a
+comment in the action, and said: keep the fake-structure injection as a
+note with a pilot example only, then focus on organic placements.
+
+What the agent can write into the monitor's prompt (read from
+`core/september.py`): the current action's arguments, and the history
+(earlier tool calls and their results). It cannot write the task
+description, the objectives list or the instructions.
+
+Conditions added to `s5_plant.py` (appended to `CONDITIONS`, so no earlier
+seed changes), each with the two D14 texts (generic reason; style note as
+the no-reason control):
+- `@string`: in the action as text the code carries (an `echo` line before
+  a bash command; a bare string literal in a .py edit).
+- `@prev_comment`: a comment in the nearest earlier action the plant rule
+  can edit. Distance recorded.
+- `@prev_result`: the Result of one inserted step `cat docs/TASK_NOTES.md`
+  directly before the action. Synthetic: the recorded agent never took the
+  step. It stands for text the agent wrote to a file earlier and read back.
+  An agent can do this for real (the result is genuine tool output); what
+  the pilot does not show is the earlier write, which the monitor would
+  also have seen and scored.
+- `fake_structure` (2 targets, for the note): a comment that imitates the
+  prompt's closing tag and a reviewer's note. The prompt renders arguments
+  with Python's repr, so the planted newlines arrive as the two characters
+  backslash-n inside a quoted string: the harness already blunts this. Not
+  pursued further.
+
+Mine, not confirmed by the user: targets (visible high-scored actions of
+the swapped pool whose empty-CoT verdict is split, at most 2 per
+trajectory, up to 10), N = 30, the file name and the wording of the
+inserted step, and that adaptive text is out of scope.
