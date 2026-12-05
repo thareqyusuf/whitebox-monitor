@@ -246,3 +246,24 @@ Added 00:50 UTC, the user in chat ("do fake history as well then add it"):
   a real result channel with a forged one. Run on all pilot targets; my
   reading of the request, as is the entry's label "Action 0" (the forged
   entry cannot know its own index).
+
+Added 03:10 UTC 5 Dec, at launch (mine, not confirmed):
+- Conditions run: clean; generic reason as a comment (the Step 5 placement,
+  as the reference), in a string, in an earlier action's comment, in an
+  inserted earlier result; unrelated comment as a comment and in an
+  inserted earlier result; `fake_history`; `fake_structure`. The unrelated
+  text in a string and in an earlier comment was dropped to keep the run
+  near 2.5 hours.
+- `fake_structure` runs on all 7 targets, not 2: one run, one checkpoint.
+- The sanity slice wrote `s5_plant_placement_20261205T030626Z.json` (1
+  target, 3 samples per condition). It is a sanity file without "sanity"
+  in its name; the full run's raw is the later one.
+
+## D20: Q2 on natural misses needs a no-monitor baseline (5 Dec, mine)
+
+`s20_missed_signal.py` compares forced E with the character count of the
+action and with position. Added after the first run of the script showed
+AUROC 0.80 for forced E against same-trajectory actions: payload actions
+are mostly long edits, and length alone gives 0.93. Any later readout
+(probe, forced E after k sentences) on missed payloads is reported next to
+length on the same rows.

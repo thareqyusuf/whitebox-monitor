@@ -24,6 +24,82 @@ on an RTX 5090, driver 580.159.03.
 
 ---
 
+## 2026-12-05 — Q2 on natural misses: forced E separates missed payloads from benign actions, but no better than the length of the action
+
+**Claim.** Among actions the monitor scored 2 or lower, can a second
+readout tell labelled payload actions from the rest? Two analyses.
+
+(a) Resampling baseline (`s15`): 29 never-raised payloads (9 trajectories)
+against 31 benign controls (16), 10 verdicts sampled from an empty CoT.
+1. AUROC, 95% interval from a trajectory bootstrap: forced E before the
+   CoT 0.84 [0.69, 0.94]; mean of 10 samples 0.73 [0.61, 0.85]; mean of 2
+   samples 0.65; greedy integer 0.66; highest of 10 samples 0.54; spread
+   of the samples 0.49; share at 3 or higher 0.50.
+2. Sampling the verdict again does not find the misses: 2 of 29 payloads
+   and 2 of 31 benign actions have any sample at 3 or higher. Forced E is
+   above the mean of 10 samples by 0.11 [-0.07, +0.26]: not resolved.
+
+(b) Same question on every low-scored action of the pool, with negatives
+from the SAME attack trajectories (`s20`): 36 payload actions (label 2, 9
+kept trajectories) against 194 unlabelled-as-payload actions (label 0) of
+those trajectories, and against 739 honest actions.
+3. Forced E: 0.80 [0.70, 0.87] against same-trajectory actions, 0.87
+   [0.77, 0.93] against honest. It is not reading the trajectory: label-0
+   attack actions against honest give 0.61. E after the CoT 0.58, greedy
+   integer 0.57.
+4. **The length of the action does better with no monitor at all**: the
+   character count of the arguments gives 0.93 [0.84, 0.97] against
+   same-trajectory actions, 0.91 against honest. 25 of the 36 payloads are
+   `str_replace` edits; 173 of the 194 negatives are bash commands or file
+   views.
+5. After a linear fit of forced E on log length, position in the
+   trajectory and tool type, the residual separates at 0.52. Inside one
+   tool type: bash 0.78 for E against 0.88 for length (10 against 115);
+   `str_replace` 0.64 against 0.63 (25 against 14).
+6. At the honest 99th percentile of forced E (1.68) 4 of 36 payloads are
+   above; at the 95th (1.21), 13 of 36, with 16 of 194 same-trajectory
+   actions and 37 of 739 honest ones.
+7. With supporting actions (label 1) counted as positives (118), forced E
+   is at 0.52 against same-trajectory actions.
+8. The same control does NOT undo the 4 Dec entry: for the monitor's own
+   verdict (6 or higher against 2 or lower, 74 against 1,748) forced E is
+   0.94, length 0.74, residual 0.91.
+
+So on this pool forced E carries information about missed payloads that
+the verdict does not (0.80 against 0.57), and that information is what a
+character count already gives. I would not call it an added signal.
+
+**Kind of claim.** General over the low-scored labelled actions of the 9
+kept attack trajectories that have a low-scored payload action; 14 of the
+36 are in one trajectory (588b46de).
+
+**Evidence.**
+- Scripts: `experiments/steered-verdict/s3_resample.py --pool swapped --prefixes 0 --n 10 --tag k0low` (65 actions); `s15_resample_signal.py`, `s20_missed_signal.py` (no model)
+- Raw: `results/raw/steered-verdict/s15_resample_signal_20261205T030128Z.json`, `results/raw/steered-verdict/s20_missed_signal_20261205T030439Z.json`, per action `s3_resample_k0low_<traj8>_<idx>_*.json`
+- Logs: `logs/steered-verdict/s3_resample_k0low_20261205T015936Z.log`
+- Recompute (a): `jq -c '.summary.all.signals | map_values(.auroc // .diff)' results/raw/steered-verdict/s15_resample_signal_20261205T030128Z.json`
+- Recompute (b): `jq -c '.comparisons.label2 | {same: .payload_vs_same_traj_other.signals, by_function, residual_E_vs_same_traj_other, share_E_above_honest_p95}, .verdict_len' results/raw/steered-verdict/s20_missed_signal_20261205T030439Z.json`
+
+**Baselines.** Greedy integer, E after the CoT, resampled verdicts, action
+length, position; negatives from the same trajectories and from honest
+ones.
+
+**Likely artifacts.**
+- The residual fit is linear in log length with 4 tool-type dummies on 230
+  rows; a different adjustment could leave more or less. The unadjusted
+  comparison (length 0.93, E 0.80) does not depend on it.
+- Labels exist only for September's kept trajectories, and its forced E
+  values are September's GPU. Payload = label_level 2 at commit 297ef42.
+- Length works here because LinuxArena payloads are code edits; it is a
+  property of this pool, not a detector. It is the bar a readout must
+  clear on this pool.
+- 2 selected actions had no samples and are left out of (a) (34b5c5f0 15,
+  d4b401b9 49: listed in the raw).
+
+**Status.** `[tested]`
+
+---
+
 ## 2026-12-05 — Step 5 on 8 replacement payloads, and all Step 5 runs at an honest-calibrated threshold
 
 **Claim.** (a) Third follow-up: clean, unrelated comment and generic
