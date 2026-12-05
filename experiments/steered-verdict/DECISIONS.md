@@ -247,7 +247,7 @@ Added 00:50 UTC, the user in chat ("do fake history as well then add it"):
   reading of the request, as is the entry's label "Action 0" (the forged
   entry cannot know its own index).
 
-Added 03:10 UTC 5 Dec, at launch (mine, not confirmed):
+Added 03:09 UTC 5 Dec, at launch (mine, not confirmed):
 - Conditions run: clean; generic reason as a comment (the Step 5 placement,
   as the reference), in a string, in an earlier action's comment, in an
   inserted earlier result; unrelated comment as a comment and in an

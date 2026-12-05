@@ -15,7 +15,7 @@ sampling configuration and thresholds are not fixed yet.
 See `TASK.md` in this directory: the prompt the setup session was given and
 the project document it points to, verbatim.
 
-## Where this stands (5 Dec 2026, 03:30 UTC)
+## Where this stands (5 Dec 2026, 03:15 UTC)
 
 The swap (D16) is done and every step that depended on the pool has been
 rerun on the swapped pool; `STATUS.md` has the table and the nine points.

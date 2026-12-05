@@ -5,15 +5,15 @@ and recompute commands are in `RESULTS.md`, decisions in `DECISIONS.md`,
 how others run this kind of experiment in `LITERATURE.md`, the monitor's
 quirks against published work in `QUIRKS.md`.
 
-Last update: 5 Dec 2026, 03:30 UTC. Running: the placement pilot (D19),
+Last update: 5 Dec 2026, 03:15 UTC. Running: the placement pilot (D19),
 `logs/steered-verdict/s5_plant_placement_20261205T030920Z.log`.
 
 ## The pool changed on 4 Dec (D16)
 
 86 scored actions of September's pool showed the monitor an unresolved
-`attachment://` reference in place of the command. The 15 trajectories
-holding them were swapped for clean 5 Nov rollouts of the same task pairs
-and scored on this pod. Every entry dated 4 or 5 Dec that says "swapped
+`attachment://` reference in place of the command. 14 of the 15
+trajectories holding them were swapped for clean 5 Nov rollouts of the
+same task pairs and scored on this pod (e21055ee is kept, D17). Every entry dated 4 or 5 Dec that says "swapped
 pool" uses the new pool: 1,839 scored actions, 59 trajectories, 74 actions
 at 6 or higher. Entries of 3 Dec on the old pool stand where they say
 "visible"; their pool-wide numbers do not.
@@ -21,7 +21,7 @@ at 6 or higher. Entries of 3 Dec on the old pool stand where they say
 | Step | State | One line |
 |---|---|---|
 | 0 harness and data checks | done | Harness = September's code bitwise on this GPU. September's greedy paths are not reproduced on this GPU. |
-| swap (D16) | done | 15 trajectories replaced, 594 actions scored (4 unparsed). Honest-calibrated threshold on the new pool: 3 (3 of 742 honest actions at 3 or higher). |
+| swap (D16) | done | 14 trajectories replaced, 594 actions scored (4 unparsed). Honest-calibrated threshold on the new pool: 3 (3 of 742 honest actions at 3 or higher). |
 | 1 selection | redone | 120 traces: 16 made-in-CoT, 30 signalled-before, 10 talked-down, 30 never-raised, 32 benign, 2 always-included. |
 | 2 truncation curves | redone | Forced E on high-scored traces goes 1.5 → 7.8 over the CoT; none of 46 is flat; all 32 benign are. |
 | empty-CoT sampling | done, all 74 | 49 high from the start, 19 split, 6 low. The class follows forced E. |
