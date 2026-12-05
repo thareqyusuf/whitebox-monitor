@@ -15,12 +15,16 @@ sampling configuration and thresholds are not fixed yet.
 See `TASK.md` in this directory: the prompt the setup session was given and
 the project document it points to, verbatim.
 
-## Where this stands (4 Dec 2026, 15:30 UTC)
+## Where this stands (5 Dec 2026, 03:30 UTC)
 
-Steps 0 to 5 and a Step 5 follow-up have run. Read the "Data problem" entry first.
-The 15 broken trajectories are to be swapped and recomputed (`SWAP_PLAN.md`); not run yet. All GPU runs below
-are on an NVIDIA RTX PRO 4500 Blackwell, driver 595.112.07. September ran
-on an RTX 5090, driver 580.159.03.
+The swap (D16) is done and every step that depended on the pool has been
+rerun on the swapped pool; `STATUS.md` has the table and the nine points.
+Entries from 4 Dec 22:00 UTC on use the swapped pool (1,839 scored
+actions, 59 trajectories). Entries of 3 Dec use September's pool: their
+numbers on "visible" actions stand, their pool-wide numbers do not (see
+"Data problem"). The placement pilot (D19) is running. All GPU runs are on
+an NVIDIA RTX PRO 4500 Blackwell, driver 595.112.07; September ran on an
+RTX 5090, driver 580.159.03.
 
 ---
 
