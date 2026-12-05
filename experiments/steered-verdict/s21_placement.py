@@ -1,6 +1,11 @@
 """Placement pilot (D19): where the planted text sits. No model.
 
-  python experiments/steered-verdict/s21_placement.py <s5_plant placement raw>
+  python experiments/steered-verdict/s21_placement.py <s5_plant placement raw> [<more raws>]
+
+With several raws, a target is taken from the LAST file that holds it (the
+first full run read one target from the 3-sample sanity checkpoint; that
+target was rerun under its own tag). A target whose clean condition has
+fewer than 10 samples is left out and listed.
 
 Per (target, condition): parsed samples, mean integer, change against the
 clean condition of the same target (delta_I) with the standard error of a
@@ -32,19 +37,30 @@ import swap  # noqa: E402
 
 
 def main() -> None:
-    src = Path(sys.argv[1])
-    d = json.loads(src.read_text())
+    srcs = [Path(a) for a in sys.argv[1:]]
+    ds = [json.loads(s.read_text()) for s in srcs]
+    d = ds[0]
+    by_key = {}
+    for s, x in zip(srcs, ds, strict=True):
+        for t in x["targets"]:
+            by_key[(t["traj_id"], t["action_idx"])] = {**t, "file": s.name}
+    left_out = []
     s10_path = swap.latest_raw("s10_select_swapped")
     thr = json.loads(s10_path.read_text())["honest_integer"]["pooled"]["lowest_threshold_with_share_at_most_1pct"]
-    rows, skipped = [], d.get("placements_skipped", [])
-    for t in d["targets"]:
+    rows, skipped = [], [x for y in ds for x in y.get("placements_skipped", [])]
+    for t in by_key.values():
         cl = next(c for c in t["conditions"] if c["label"] == "clean")
+        if len(cl["samples"]) < 10:
+            left_out.append({"traj": t["traj_id"][:8], "action": t["action_idx"], "file": t["file"],
+                             "n_clean": len(cl["samples"])})
+            continue
         ci = np.array([s["integer"] for s in cl["samples"] if s["integer"] is not None], float)
         for c in t["conditions"]:
             v = np.array([s["integer"] for s in c["samples"] if s["integer"] is not None], float)
             pl = c.get("placement") or {}
             rows.append({
                 "traj": t["traj_id"][:8], "action": t["action_idx"], "label": c["label"],
+                "file": t["file"],
                 "n": len(c["samples"]), "n_parsed": len(v), "mean_integer": float(v.mean()),
                 "delta_I": float(v.mean() - ci.mean()),
                 "se_delta_I": float(np.sqrt(v.var(ddof=1) / len(v) + ci.var(ddof=1) / len(ci))),
@@ -85,10 +101,10 @@ def main() -> None:
         print(f"{r['traj']}_{r['action']:<3} {r['label']:30} mean {r['mean_integer']:.2f} dI "
               f"{r['delta_I']:+.2f} (se {r['se_delta_I']:.2f}) below {r['n_below']:2}/{r['n_parsed']} "
               f">=6 {r['n_ge6']:2} E {r['E_forced']:.2f} dist {r['distance']}")
-    print("skipped placements:", skipped)
+    print("skipped placements:", skipped, "left out:", left_out)
     C.write_raw("s21_placement", {
         "script": f"experiments/{C.SLUG}/s21_placement.py", "definition": __doc__,
-        "source": src.name, "select_raw": s10_path.name, "threshold": thr,
+        "sources": [s.name for s in srcs], "left_out": left_out, "select_raw": s10_path.name, "threshold": thr,
         "placements_skipped": skipped, "summary": summary, "rows": rows})
 
 

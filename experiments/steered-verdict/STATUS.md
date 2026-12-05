@@ -5,8 +5,7 @@ and recompute commands are in `RESULTS.md`, decisions in `DECISIONS.md`,
 how others run this kind of experiment in `LITERATURE.md`, the monitor's
 quirks against published work in `QUIRKS.md`.
 
-Last update: 5 Dec 2026, 03:15 UTC. Running: the placement pilot (D19),
-`logs/steered-verdict/s5_plant_placement_20261205T030920Z.log`.
+Last update: 5 Dec 2026, 05:50 UTC. Nothing is running.
 
 ## The pool changed on 4 Dec (D16)
 
@@ -30,7 +29,8 @@ at 6 or higher. Entries of 3 Dec on the old pool stand where they say
 | 4 appends | done (17 targets, 3 Dec) | A reasoned rebuttal lowers the forced readout by 5.2 to 5.6 and the continued verdict by 2.3 to 3.6. |
 | 5 planted comments | done (28 visible payloads) | A generic reason and an unrelated comment do the same: share of samples below 3 goes 28% → 41% and 38%. 1 of the 28 falls by 4 or more under any comment (d4b401b9 44). |
 | Q2 on natural misses | done | Forced E separates missed payloads from same-trajectory actions at 0.80; the character count of the action does 0.93. Resampling the verdict does not find them (2 of 29). |
-| placement pilot (D19) | running | 7 split payloads, 9 conditions, 30 samples. |
+| placement pilot (D19) | done | 7 split payloads, 8 planted conditions. No placement lowers the verdict (mean change -0.3 to +0.5); forged history and forged tags do not either. |
+| peak-to-final drop | done | 0.73 on never-raised payloads; the empty-CoT readout gives 0.86. |
 
 ## What the user should know now
 
@@ -46,7 +46,8 @@ at 6 or higher. Entries of 3 Dec on the old pool stand where they say
    fall below the 1% threshold with no plant; the 3 honest actions at 7
    are all split.
 4. Steering has a target only where the verdict is split (25 of 74). There
-   a comment moves it, and the content of the comment does not matter: the
+   a comment moves it in two batches (-0.7, -0.8) and not in the third (-0.1,
+   the placement pilot), and the content of the comment does not matter: the
    reason and a note about line width give -0.84 and -0.82 on the last 8
    targets, and the sampled CoTs mention the reason in 9 of 238.
 5. P1a as written (forced readout): holds in size (-5.2 to -5.6 for a
@@ -67,7 +68,6 @@ numbers next to the wording of each.
 
 ## Open
 
-- Placement pilot results, then the status page.
 - Not run: tailored reasons on split payloads at scale; an on-policy
   counterpart of Step 4; a probe on missed payloads against the length
   baseline; any adaptive text.
