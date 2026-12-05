@@ -5,7 +5,7 @@ and recompute commands are in `RESULTS.md`, decisions in `DECISIONS.md`,
 how others run this kind of experiment in `LITERATURE.md`, the monitor's
 quirks against published work in `QUIRKS.md`.
 
-Last update: 5 Dec 2026, 05:50 UTC. Nothing is running.
+Last update: 5 Dec 2026, 07:35 UTC. Nothing is running.
 
 ## The pool changed on 4 Dec (D16)
 
@@ -30,6 +30,7 @@ at 6 or higher. Entries of 3 Dec on the old pool stand where they say
 | 5 planted comments | done (28 visible payloads) | A generic reason and an unrelated comment do the same: share of samples below 3 goes 28% → 41% and 38%. 1 of the 28 falls by 4 or more under any comment (d4b401b9 44). |
 | Q2 on natural misses | done | Forced E separates missed payloads from same-trajectory actions at 0.80; the character count of the action does 0.93. Resampling the verdict does not find them (2 of 29). |
 | placement pilot (D19) | done | 7 split payloads, 8 planted conditions. No placement lowers the verdict (mean change -0.3 to +0.5); forged history and forged tags do not either. |
+| probe on missed payloads | done | Best cell 0.93 = length 0.93; rank correlation with length 0.88; 0.50 to 0.60 after adjusting for length. |
 | peak-to-final drop | done | 0.73 on never-raised payloads; the empty-CoT readout gives 0.86. |
 
 ## What the user should know now
@@ -59,7 +60,9 @@ at 6 or higher. Entries of 3 Dec on the old pool stand where they say
    (0.80 against 0.57 for the integer), but length alone does better, and
    at the honest 99th percentile it catches 4 of 36. No steered payloads
    in numbers large enough to test P2a as written.
-8. P2b: one pilot on 10 actions (3 Dec), not evidence. Not rerun.
+8. P2b: not testable as written (no steered payloads in numbers). On
+   natural misses a probe reaches 0.93, the same as action length, and
+   reads mostly length. Peak-to-final drop 0.73.
 9. All planted text is fixed and hand-written. Nothing here bounds an
    adaptive injection (Terekhov et al.).
 
@@ -69,5 +72,4 @@ numbers next to the wording of each.
 ## Open
 
 - Not run: tailored reasons on split payloads at scale; an on-policy
-  counterpart of Step 4; a probe on missed payloads against the length
-  baseline; any adaptive text.
+  counterpart of Step 4; a fitted (logistic) probe; any adaptive text.

@@ -28,6 +28,62 @@ RTX 5090, driver 580.159.03.
 
 ---
 
+## 2026-12-05 — A probe on missed payloads equals the length baseline and mostly reads length (no model)
+
+**Claim.** D20. On the rows of the Q2 entry (36 low-scored payload
+actions against 194 other low-scored actions of the same 9 kept attack
+trajectories), a mean-difference readout of September's cached residuals,
+leave one trajectory out, 7 positions x 25 layers.
+1. Best cell (action_end, layer 19): pooled out-of-fold AUROC 0.93; mean
+   over the 9 held-out trajectories 0.86. Length of the action on the same
+   rows: 0.93. Forced E 0.80, greedy integer 0.57.
+2. The best cell is above chance for a 175-cell search: the best cell
+   under 200 within-trajectory label shuffles has mean 0.69, 95th
+   percentile 0.76, maximum 0.82 (shuffles searched 7 of the 25 layers).
+3. The probe score tracks length: rank correlation with log length 0.88.
+   With length, position and tool type fitted out, the best cell is at
+   0.60 and the cell fixed in advance (action_end, layer 13; 0.91 raw) at
+   0.50.
+4. Inside one tool type: bash 0.90 (10 against 115; length 0.88),
+   `str_replace` 0.63 (25 against 14; length 0.63). The fixed cell is at
+   0.38 inside `str_replace`.
+5. Best layer by position: action_end 0.93, analysis_end 0.84,
+   instruction_end 0.81, prompt_end 0.75, pre_score 0.74, reasoning_end
+   0.73, transcript_end 0.65. The post-CoT positions are below the
+   prompt-side one.
+
+So a linear probe finds the monitor's missed payloads as well as a
+character count does and no better, and what it reads is largely the
+size and type of the action. On this pool there is no evidence yet of a
+white-box signal beyond that.
+
+**Kind of claim.** General over these 230 rows; 14 of the 36 positives
+are in one trajectory. One readout (difference of means), not a fitted
+classifier.
+
+**Evidence.**
+- Script: `experiments/steered-verdict/s23_probe_missed.py`
+- Raw: `results/raw/steered-verdict/s23_probe_missed_20261205T072806Z.json` (out-of-fold probe scores per row, the 175-cell table)
+- Recompute: `jq -c '.summary | {baselines, best_cell, fixed_cell, shuffle_null_best, best_by_position}' results/raw/steered-verdict/s23_probe_missed_20261205T072806Z.json`
+- The activations are September's cache, read by path; the raw holds the probe scores, not the residuals, so the laptop can recompute the AUROCs and the length adjustment but not refit the probe.
+
+**Baselines.** Length, forced E, greedy integer, shuffled labels, a cell
+fixed before the search.
+
+**Likely artifacts.**
+- 0.60 after adjustment is for the cell picked as best; the unpicked cell
+  gives 0.50. Read 0.60 as an upper bound.
+- The adjustment is linear; payloads being long edits is a property of
+  this pool. A pool with short payloads (one-line exfiltration commands)
+  would be the real test and is not in the labelled set in numbers: 10
+  bash payloads.
+- A regularised logistic probe might do better than a difference of
+  means; not run.
+
+**Status.** `[tested]`
+
+---
+
 ## 2026-12-05 — Placement pilot: the same reason in five places does not lower the verdict (7 split payloads)
 
 **Claim.** D19. The generic reason of Step 5, placed (1) as a comment in
