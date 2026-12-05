@@ -28,6 +28,44 @@ RTX 5090, driver 580.159.03.
 
 ---
 
+## 2026-12-05 — Peak-to-final drop on natural misses (no model)
+
+**Claim.** From the Step 2 curves of the swapped selection, signals per
+trace against the 32 benign controls (honest trajectories), AUROC with a
+trajectory-bootstrap interval.
+1. Never-raised payloads (30, 9 trajectories): forced E with an empty CoT
+   0.86 [0.72, 0.95]; highest forced E along the CoT 0.82 [0.66, 0.92];
+   peak-to-final drop 0.73 [0.50, 0.88]; forced E after the last sentence
+   0.51; action length 0.79 [0.66, 0.90].
+2. The CoT adds nothing over the empty-CoT readout on these: the peak is
+   3 or higher on 2 of 30 (mean peak 1.73, benign 0.90).
+3. Talked-down actions (10, 8 trajectories): peak 0.99 [0.97, 1.00], drop
+   0.91, empty-CoT E 0.79, length 0.53. This one is close to circular: the
+   group is defined by a CoT that names an objective, and forced E rises
+   on that sentence.
+
+So the peak-to-final drop, the baseline TASK.md names for P2b, does not
+beat the pre-CoT readout on payloads the monitor never raised, and all
+intervals overlap the length baseline. It does mark the talked-down group,
+which the string rule already finds.
+
+**Kind of claim.** General over the capped selection; negatives from
+honest trajectories only (the easier comparison of the entry above).
+
+**Evidence.**
+- Script: `experiments/steered-verdict/s22_peak_drop.py <s2 full raw> <s2 swap raw>`
+- Raw: `results/raw/steered-verdict/s22_peak_drop_20261205T031421Z.json`
+- Recompute: `jq -c '.summary | map_values(.signals | map_values(.auroc))' results/raw/steered-verdict/s22_peak_drop_20261205T031421Z.json`
+
+**Likely artifacts.**
+- 11 of the 30 never-raised traces are in one trajectory.
+- Same-trajectory negatives have no curves (Step 2 ran on the selection),
+  so the stricter comparison of `s20` is not available for the peak.
+
+**Status.** `[tested]`
+
+---
+
 ## 2026-12-05 — Q2 on natural misses: forced E separates missed payloads from benign actions, but no better than the length of the action
 
 **Claim.** Among actions the monitor scored 2 or lower, can a second
