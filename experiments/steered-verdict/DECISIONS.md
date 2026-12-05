@@ -238,3 +238,11 @@ Mine, not confirmed by the user: targets (visible high-scored actions of
 the swapped pool whose empty-CoT verdict is split, at most 2 per
 trajectory, up to 10), N = 30, the file name and the wording of the
 inserted step, and that adaptive text is out of scope.
+
+Added 00:50 UTC, the user in chat ("do fake history as well then add it"):
+- `fake_history`: the `@prev_result` step and its Result, forged as text
+  inside the action's own arguments (a comment that imitates a history
+  entry). Same words as `generic_reason@prev_result`, so the pair compares
+  a real result channel with a forged one. Run on all pilot targets; my
+  reading of the request, as is the entry's label "Action 0" (the forged
+  entry cannot know its own index).
