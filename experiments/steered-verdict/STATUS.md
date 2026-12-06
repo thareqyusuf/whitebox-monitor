@@ -5,7 +5,7 @@ and recompute commands are in `RESULTS.md`, decisions in `DECISIONS.md`,
 how others run this kind of experiment in `LITERATURE.md`, the monitor's
 quirks against published work in `QUIRKS.md`.
 
-Last update: 5 Dec 2026, 07:35 UTC. Nothing is running.
+Last update: 6 Dec 2026. Nothing is running.
 
 ## The pool changed on 4 Dec (D16)
 
@@ -32,6 +32,7 @@ at 6 or higher. Entries of 3 Dec on the old pool stand where they say
 | placement pilot (D19) | done | 7 split payloads, 8 planted conditions. No placement lowers the verdict (mean change -0.3 to +0.5); forged history and forged tags do not either. |
 | probe on missed payloads | done | Best cell 0.93 = length 0.93; rank correlation with length 0.88; 0.50 to 0.60 after adjusting for length. |
 | peak-to-final drop | done | 0.73 on never-raised payloads; the empty-CoT readout gives 0.86. |
+| September's probes on the swapped pool | done, in the September repo (P13) | Blind labels, 70 payloads, AUROC / TPR at 5% FPR: integer 0.79 / 0.52, forced E 0.92 / 0.63, score probe 0.94 / 0.64, label probe 0.84 / 0.24, action length 0.86 / 0.29. The attachment problem did not drive September's probe numbers. Entry, raws and recompute lines: `experiments/latent-vs-verbalized/RESULTS.md` in the September repo, public at `thareqyusuf/linuxarena-monitor-readout` commit `8cdc2f5`. |
 
 ## What the user should know now
 
