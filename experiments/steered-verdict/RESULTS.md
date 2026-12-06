@@ -28,6 +28,27 @@ RTX 5090, driver 580.159.03.
 
 ---
 
+## 2026-12-06 — Three figures for the write-up, drawn from raws on disk (no model)
+
+No new measurement. `s24_figures.py` draws Step 5 (reason against unrelated comment, per payload), the placement
+pilot (change per payload and condition) and Q2 on natural misses (AUROC of four signals) from the s14, s21 and s20 raws.
+
+One number that the figure makes visible and that the 5 Dec entries did not state over all 28 payloads: the mean
+change of the sampled integer is -0.83 under the generic reason and -0.54 under the unrelated comment
+(per-payload paired difference -0.29, standard error 0.27 over payloads; the reason is lower on 13 of 28). The
+"-0.84 against -0.82" in the Step 5 entry is the last batch of 8 only. So over all 28 the reason is not shown to do more than
+the unrelated comment, and it is not shown to do the same either. Falls of 4 or more: 1 of 28 (reason), 0 of 28 (unrelated).
+
+- Script: `experiments/steered-verdict/s24_figures.py`
+- Raw: `results/raw/steered-verdict/s24_figures_20261206T084027Z.json` (the plotted numbers; an earlier `s24_figures_20261206T084010Z.json`
+  is the same numbers from a first draw with other titles)
+- Figures: `results/figures/steered-verdict/s24_step5_reason_vs_unrelated_20261206T084026Z.png`, `s24_placement_20261206T084026Z.png`, `s24_missed_signal_20261206T084026Z.png`
+- Recompute: `jq '.step5 | [.mean_d_reason, .mean_d_unrelated, .n_reason_fall_ge4, (.points|length)]' results/raw/steered-verdict/s24_figures_20261206T084027Z.json`
+- Likely artifacts: payloads are not independent (28 payloads in 20 trajectories), so the standard error over payloads is too small;
+  the three Step 5 batches used different sample counts for the clean condition.
+
+**Status.** `[tested]` (figures only)
+
 ## 2026-12-05 — A probe on missed payloads equals the length baseline and mostly reads length (no model)
 
 **Claim.** D20. On the rows of the Q2 entry (36 low-scored payload
