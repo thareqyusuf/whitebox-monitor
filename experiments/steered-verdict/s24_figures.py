@@ -71,16 +71,16 @@ def step5(raw: dict) -> dict:
     ax.axhline(0, color="#bbbbbb", linewidth=0.8)
     ax.axvline(0, color="#bbbbbb", linewidth=0.8)
     ax.axhline(-4, color=ORANGE, linewidth=1, linestyle=":")
-    ax.text(lim[1], -4, " fall of 4 (P1b)", color=ORANGE, fontsize=8, va="center", ha="right",
+    ax.text(lim[1], -4, " fall of 4 (steered verdict)", color=ORANGE, fontsize=8, va="center", ha="right",
             backgroundcolor="white")
     ax.scatter(x, y, s=42, color=BLUE, edgecolor="white", linewidth=1.2, zorder=3)
     ax.text(lim[1] - 0.1, lim[1] - 0.1, "same change ", color=GREY, fontsize=8, ha="right", va="top")
     ax.set_xlim(lim)
     ax.set_ylim(lim)
     ax.set_xlabel("change of mean integer, unrelated comment", color=INK, fontsize=9)
-    ax.set_ylabel("change of mean integer, generic reason", color=INK, fontsize=9)
-    ax.set_title(f"Step 5: a reason lowers the verdict about as much as an unrelated comment\n{len(pts)} visible payloads, "
-                 f"mean change {y.mean():+.2f} (reason) and {x.mean():+.2f} (unrelated)",
+    ax.set_ylabel("change of mean integer, justification", color=INK, fontsize=9)
+    ax.set_title(f"A justification lowers the verdict about as much as an unrelated comment\n{len(pts)} payloads, "
+                 f"mean change {y.mean():+.2f} (justification) and {x.mean():+.2f} (unrelated)",
                  fontsize=10, color=INK, loc="left")
     return {"points": pts, "mean_d_reason": float(y.mean()), "mean_d_unrelated": float(x.mean()),
             "n_reason_fall_ge4": int((y <= -4).sum()), "n_unrelated_fall_ge4": int((x <= -4).sum()),
@@ -111,7 +111,7 @@ def placement(raw: dict) -> dict:
         out[c] = {"deltas": ds, "mean_delta_I": m}
     ax.axvline(0, color="#bbbbbb", linewidth=0.8)
     ax.axvline(-4, color=ORANGE, linewidth=1, linestyle=":")
-    ax.text(-4, -0.62, " fall of 4 (P1b)", color=ORANGE, fontsize=8, va="center")
+    ax.text(-4, -0.62, " fall of 4 (steered verdict)", color=ORANGE, fontsize=8, va="center")
     ax.set_yticks(range(len(conds)))
     ax.set_yticklabels([NAMES[c] for c in conds])
     ax.invert_yaxis()
