@@ -1,4 +1,4 @@
-# whitebox-monitor
+# steered-verdict-trusted-monitor
 
 Two things live here, and they stay apart:
 
