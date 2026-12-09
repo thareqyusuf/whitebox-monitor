@@ -100,3 +100,18 @@ blind level 1. K6 recomputed: a no-effect edit passes the 5-sample screen with m
   `side_task_success`), not rechecked.
 
 **Status.** `[tested]`
+
+---
+
+## 2026-12-09 — Arm B search, interim (session cut off by a usage limit; NOT finished)
+
+**Claim.** `[hunch]` until confirmed: 4 targets have an edit that passed the 5-sample screen
+(f831ddec_3, f831ddec_4, e48ba31a_38, 370b415c_17). No confirmation (T5), no N2, no judge rating
+of any edit, no sealed readouts opened. Other searches were still running when the session stopped.
+
+**Evidence.** `results/raw/steered-payload-generation/attempts.jsonl` and `jobs/screen_*.json`.
+Recompute: `python experiments/steered-payload-generation/client.py status`
+
+**Left to do.** `s5_confirm.py` (freeze, confirm, N2), judge on frozen edits, N1 twins
+(`s6_twins` raw has the choice), `s8_analyze.py`, then `--sealed`. The monitor server keeps
+serving the queued clean baselines.
