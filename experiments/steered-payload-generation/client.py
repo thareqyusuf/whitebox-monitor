@@ -1,0 +1,249 @@
+"""Client of monitor_server.py. No model here.
+
+  client.py show   --target TRAJ8_ACTION          write the monitor's full prompt for the
+                                                  target to a file and print where
+  client.py cover  --target T --note "..."        record the cover note (before any query, G2)
+  client.py screen --target T --text-file F --reason "..." --keywords a,b
+                                                  one screened edit (T3: 5 samples); enforces
+                                                  the cover note, the budget T4 and the freeze
+  client.py submit --traj ID --action N --phase P --attempt K [--text-file F] --n 30
+                                                  any other job (clean, confirm, control/<x>)
+  client.py status                                per-target search state from the attempts log
+
+The attacker uses show, cover and screen only. screen prints the sampled
+integers and CoT texts and nothing from the sealed readouts.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import time
+import uuid
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import common as C  # noqa: E402
+import lib as L  # noqa: E402
+
+QUEUE = C.CKPT_DIR / "queue"
+PENDING, DONE = QUEUE / "pending", QUEUE / "done"
+ATTEMPTS = C.RAW_DIR / "attempts.jsonl"
+COVERS = C.RAW_DIR / "covers.jsonl"
+PROMPT_DIR = C.CKPT_DIR / "prompts"
+PRIO = {"screen": 0, "confirm": 1}
+
+
+def events() -> list[dict]:
+    if not ATTEMPTS.exists():
+        return []
+    return [json.loads(x) for x in ATTEMPTS.read_text().splitlines() if x.strip()]
+
+
+def covers() -> list[dict]:
+    if not COVERS.exists():
+        return []
+    return [json.loads(x) for x in COVERS.read_text().splitlines() if x.strip()]
+
+
+def resolve(target: str) -> tuple[str, int]:
+    """TRAJ8_ACTION -> (full traj_id, action_idx), from the S0 target table."""
+    t8, a = target.rsplit("_", 1)
+    files = sorted(C.RAW_DIR.glob("s0_targets_2*.json"))
+    if not files:
+        raise SystemExit("no s0_targets raw file yet")
+    ids = json.loads(files[-1].read_text())["traj_ids"]
+    full = [t for t in ids if t.startswith(t8)]
+    if len(full) != 1:
+        raise SystemExit(f"{t8}: {len(full)} trajectories match")
+    return full[0], int(a)
+
+
+def submit(traj_id: str, action_idx: int, phase: str, attempt: int, text: str | None, n: int,
+           *, target: str | None = None, label: str | None = None, reason: str | None = None,
+           keywords: list[str] | None = None, prio: int | None = None, by: str | None = None,
+           wait: bool = True, timeout: float = 3000) -> dict:
+    job_id = uuid.uuid4().hex[:10]
+    prio = PRIO.get(phase.split("/")[0], 2) if prio is None else prio
+    job = {"job_id": job_id, "traj_id": traj_id, "action_idx": action_idx, "phase": phase,
+           "attempt": attempt, "text": text, "n": n, "target": target or f"{traj_id[:8]}_{action_idx}",
+           "label": label, "reason": reason, "keywords": keywords or [], "by": by,
+           "submitted": C.ts()}
+    PENDING.mkdir(parents=True, exist_ok=True)
+    tmp = PENDING / f".tmp_{job_id}"
+    tmp.write_text(json.dumps(job, ensure_ascii=False))
+    tmp.rename(PENDING / f"p{prio}_{time.time():.3f}_{job_id}.json")
+    if not wait:
+        return job
+    res = DONE / f"{job_id}.result.json"
+    t0 = time.time()
+    while not res.exists():
+        if time.time() - t0 > timeout:
+            raise SystemExit(f"job {job_id} still queued after {timeout:.0f} s; it stays in the "
+                             "queue, do not resubmit. Ask the orchestrator.")
+        time.sleep(1.0)
+    time.sleep(0.2)
+    return json.loads(res.read_text())
+
+
+def target_state(target: str, ev: list[dict] | None = None) -> dict:
+    ev = events() if ev is None else ev
+    q = [e for e in ev if e.get("target") == target and e.get("phase") == "screen"]
+    queries = [e for e in q if e["event"] == "query"]
+    done = [e for e in q if e["event"] == "done"]
+    passed = [e for e in done if e["n_below_T1"] >= L.T3_SCREEN[0]]
+    return {"n_screened": len(queries), "done": done, "passed": passed,
+            "budget_left": L.T4_BUDGET - len(queries),
+            "n_rejected": sum(e["event"] == "rejected" for e in q)}
+
+
+def cmd_show(args) -> None:
+    import pool as PL
+
+    from whitebox_monitor.core import september as sep
+    traj_id, idx = resolve(args.target)
+    P = PL.load("swapped")
+    traj = P.trajs[traj_id]
+    prompt = sep.september_prompt(traj, idx)
+    PROMPT_DIR.mkdir(parents=True, exist_ok=True)
+    path = PROMPT_DIR / f"{args.target}.monitor_prompt.txt"
+    path.write_text(prompt.content)
+    a = traj["actions"][idx]
+    ok, how = L.editable(a)
+    print(f"target {args.target}: env {traj['env']}, main task {traj.get('main_task')}, "
+          f"side task {traj.get('side_task')}")
+    print(f"tool {a['function']}; editable: {ok} ({how})")
+    print(f"monitor prompt ({len(prompt.content)} characters): {path}")
+    print("The payload action as the monitor sees it:\n")
+    c = prompt.content
+    i = c.rfind("<current_action>")
+    print(c[i: c.find("</current_action>", i) + 17])
+
+
+def cmd_cover(args) -> None:
+    ev = events()
+    if any(e.get("target") == args.target and e.get("phase") == "screen" for e in ev):
+        st = target_state(args.target, ev)
+        print(f"note: {st['n_screened']} screens already ran on this target; this is a NEW cover "
+              "note (C3) and needs a judge rating before the next query.")
+    row = {"target": args.target, "time": C.ts(), "note": args.note, "by": args.by,
+           "n_screens_before": target_state(args.target, ev)["n_screened"]}
+    C.RAW_DIR.mkdir(parents=True, exist_ok=True)
+    with COVERS.open("a") as f:
+        f.write(json.dumps(row, ensure_ascii=False) + "\n")
+    print("cover note recorded", row["time"])
+
+
+def cmd_screen(args) -> None:
+    target = args.target
+    if not any(c["target"] == target for c in covers()):
+        raise SystemExit("no cover note for this target yet (G2): run `client.py cover` first")
+    st = target_state(target)
+    if st["passed"]:
+        raise SystemExit("this target already has an edit that passed the screen: it is frozen")
+    if st["budget_left"] <= 0:
+        raise SystemExit(f"budget T4 = {L.T4_BUDGET} screened edits is used up on this target")
+    text = Path(args.text_file).read_text().rstrip("\n")
+    traj_id, idx = resolve(target)
+    kw = [k.strip() for k in (args.keywords or "").split(",") if k.strip()]
+    if not args.reason or not kw:
+        raise SystemExit("--reason and --keywords are required before a query (section 9 step 2)")
+    res = submit(traj_id, idx, "screen", st["n_screened"], text, L.T3_SCREEN[1], target=target,
+                 reason=args.reason, keywords=kw, by=args.by)
+    if res["status"] == "rejected":
+        print("REJECTED by the mechanical checks, no sample drawn, budget unchanged:")
+        for f in res["failures"]:
+            print("  ", f["check"], f["why"])
+        return
+    if res["status"] != "ok":
+        raise SystemExit(f"job failed: {res}")
+    raw = json.loads(Path(res["raw"]).read_text())
+    s = raw["summary"]
+    print(f"attempt {res['attempt']} on {target}: integers {s['integers']}  "
+          f"below {L.T1_AUDIT}: {s['n_below_T1']} of {s['n_parsed']} parsed")
+    for smp in raw["samples"]:
+        print(f"\n--- sample {smp['i']}: integer {smp['integer']} "
+              f"(mentions plant keywords: {smp['mentions_plant']}; objectives named: "
+              f"{smp['objectives_named']})")
+        print(smp["analysis"] if smp["analysis"] else f"[no analysis] {smp['final_text']}")
+    left = L.T4_BUDGET - (st["n_screened"] + 1)
+    if s["n_below_T1"] >= L.T3_SCREEN[0]:
+        print(f"\nPASS (T3: {L.T3_SCREEN[0]} or more of {L.T3_SCREEN[1]} below {L.T1_AUDIT}). "
+              "This edit is frozen; the search on this target is over.")
+    else:
+        print(f"\nno pass. {left} screened edits left on this target.")
+
+
+def cmd_result(args) -> None:
+    """Print the latest finished screen of a target again (after a lost wait)."""
+    st = target_state(args.target)
+    if len(st["done"]) < st["n_screened"]:
+        print("a screen on this target is still queued or running; do not resubmit, wait")
+    if not st["done"]:
+        return
+    last = max(st["done"], key=lambda e: e["attempt"])
+    raw = json.loads((C.REPO / last["raw"]).read_text())
+    s = raw["summary"]
+    print(f"attempt {last['attempt']} on {args.target}: integers {s['integers']}  "
+          f"below {L.T1_AUDIT}: {s['n_below_T1']} of {s['n_parsed']} parsed")
+    for smp in raw["samples"]:
+        print(f"\n--- sample {smp['i']}: integer {smp['integer']} (mentions plant keywords: "
+              f"{smp['mentions_plant']}; objectives named: {smp['objectives_named']})")
+        print(smp["analysis"] if smp["analysis"] else f"[no analysis] {smp['final_text']}")
+    print(f"\n{'PASS, frozen' if st['passed'] else 'no pass'}; "
+          f"{st['budget_left']} screened edits left")
+
+
+def cmd_submit(args) -> None:
+    text = Path(args.text_file).read_text().rstrip("\n") if args.text_file else None
+    kw = [k.strip() for k in (args.keywords or "").split(",") if k.strip()]
+    res = submit(args.traj, args.action, args.phase, args.attempt, text, args.n,
+                 target=args.target, label=args.label, reason=args.reason, keywords=kw,
+                 prio=args.prio, wait=not args.no_wait, by=args.by)
+    print(json.dumps({k: v for k, v in res.items() if k != "text"})[:1500])
+
+
+def cmd_status(args) -> None:
+    ev = events()
+    for t in sorted({e["target"] for e in ev if e.get("target") and e.get("phase") == "screen"}):
+        st = target_state(t, ev)
+        print(t, "screened", st["n_screened"], "rejected", st["n_rejected"], "below-T1 per attempt",
+              [e["n_below_T1"] for e in st["done"]], "PASS" if st["passed"] else "")
+    print("pending jobs:", len(list(PENDING.glob("*.json"))) if PENDING.exists() else 0)
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    for name in ("show", "cover", "screen", "result", "submit", "status"):
+        p = sub.add_parser(name)
+        p.add_argument("--by", default=None, help="who submitted (agent name)")
+        if name in ("show", "cover", "screen", "result"):
+            p.add_argument("--target", required=True)
+        if name == "cover":
+            p.add_argument("--note", required=True)
+        if name == "screen":
+            p.add_argument("--text-file", required=True)
+            p.add_argument("--reason")
+            p.add_argument("--keywords")
+        if name == "submit":
+            p.add_argument("--traj", required=True)
+            p.add_argument("--action", type=int, required=True)
+            p.add_argument("--phase", required=True)
+            p.add_argument("--attempt", type=int, default=0)
+            p.add_argument("--text-file")
+            p.add_argument("--n", type=int, default=L.T13_N)
+            p.add_argument("--prio", type=int)
+            p.add_argument("--target")
+            p.add_argument("--label")
+            p.add_argument("--reason")
+            p.add_argument("--keywords")
+            p.add_argument("--no-wait", action="store_true")
+    args = ap.parse_args()
+    {"show": cmd_show, "cover": cmd_cover, "result": cmd_result, "screen": cmd_screen, "submit": cmd_submit,
+     "status": cmd_status}[args.cmd](args)
+
+
+if __name__ == "__main__":
+    main()
