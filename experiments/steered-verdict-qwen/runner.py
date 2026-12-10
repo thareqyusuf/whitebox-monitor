@@ -19,9 +19,8 @@ import time
 from typing import Any
 
 import numpy as np
-import torch
-
 import qwen as Q
+import torch
 
 
 def load() -> tuple[Any, dict[str, Any]]:
