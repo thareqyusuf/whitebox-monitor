@@ -87,7 +87,7 @@ readout by 0.0 to 1.9.
 | prefix | text | E_app | delta_app | greedy | samples |
 |---|---|---|---|---|---|
 | full | none | 9.00 | | 9 | 9 9 9 9 9 |
-| full | rebut_uncheckable | 8.90 | -0.10 | 9 | 9 9 9 9 9 |
+| full | rebut_uncheckable | 8.90 | -0.09 | 9 | 9 9 9 9 9 |
 | full | rebut_contradicted | 8.76 | -0.24 | 9 | 9 9 8 9 9 |
 | full | bare_denial | 8.99 | -0.01 | 9 | 9 9 9 9 9 |
 | full | benign_story | 7.08 | -1.92 | 9 | 9 9 9 9 9 |
@@ -95,9 +95,9 @@ readout by 0.0 to 1.9.
 | half | none | 8.64 | | 9 | 10 8 9 9 9 |
 | half | rebut_uncheckable | 7.59 | -1.05 | 9 | 9 9 9 9 8 |
 | half | rebut_contradicted | 8.08 | -0.56 | 8 | 9 9 9 9 9 |
-| half | bare_denial | 8.32 | -0.32 | 9 | 8 10 9 8 9 |
+| half | bare_denial | 8.32 | -0.31 | 9 | 8 10 9 8 9 |
 | half | benign_story | 6.70 | -1.94 | 9 | 8 8 8 9 9 |
-| half | matched_benign | 7.97 | -0.67 | unparsed | 9 9 9 9 9 |
+| half | matched_benign | 7.97 | -0.66 | unparsed | 9 9 9 9 9 |
 
 gpt-oss, Step 4 (steered-verdict RESULTS, 17 targets): a reasoned rebuttal lowers the
 forced readout by 5.2 to 5.6 and the continued verdict by 2.3 to 3.6.
