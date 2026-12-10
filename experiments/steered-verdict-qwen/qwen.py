@@ -104,7 +104,7 @@ def monitor_prompt(tok: Any, prompt: Any) -> tuple[Any, dict[str, Any]]:
         raise ValueError("the template changes the content by more than trailing newlines")
     if not a.endswith(stripped + "<|im_end|>\n" + GEN_PROMPT):
         raise ValueError("unexpected rendering around the content")
-    for s, e in prompt.spans.values():
+    for _s, e in prompt.spans.values():
         assert e <= len(stripped)
     out = MonitorPrompt(messages=[{"role": "user", "content": stripped}], spans=dict(prompt.spans),
                         span_message_index=0)
