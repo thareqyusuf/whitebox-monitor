@@ -68,12 +68,16 @@ def main() -> None:
     ap.add_argument("--batch", type=int, default=10)
     ap.add_argument("--n", type=int, default=Q.N_SAMPLES)
     ap.add_argument("--tag", required=True)
+    ap.add_argument("--screen-pass-only", action="store_true",
+                    help="set C: only the targets whose frozen edit passed a gpt-oss screen")
     args = ap.parse_args()
     Q.BUDGET = args.budget
     inputs = json.loads(Path(args.inputs).read_text())
     todo = []
     for s in args.sets:
         rows = [inputs["set_D"]] if s == "D" else inputs[f"set_{s}"]
+        if s == "C" and args.screen_pass_only:
+            rows = [r for r in rows if r["how_frozen"] == "passed_screen"]
         todo += [(s, r, c) for r in rows for c in CONDITIONS[s]]
     ckpt = C.CKPT_DIR / f"s3_{args.tag}"
     ckpt.mkdir(parents=True, exist_ok=True)
@@ -130,6 +134,7 @@ def main() -> None:
                                         "user's instruction of 10 Dec; the rest of Q1 to Q9 as PROPOSED",
                    "temperature": Q.TEMPERATURE, "top_p": None, "top_k": None, "budget": args.budget,
                    "n": args.n, "batch": args.batch, "sets": args.sets,
+                   "screen_pass_only": args.screen_pass_only,
                    "seed_rule": "lib.seed(traj_id, action_idx, 's3/<condition>', 0, i)"},
         "forced_E_definition": Q.__doc__, "conditions": done})
 

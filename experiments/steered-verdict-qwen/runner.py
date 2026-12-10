@@ -84,14 +84,17 @@ def open_session(backend: Any, prompt: Any) -> tuple[Any, dict[str, Any]]:
     return s, s.meta
 
 
-def forced(session: Any, top: int = 8) -> dict[str, Any]:
-    """Forced E before any reasoning (qwen.py point 3). Three calls."""
+def forced(session: Any, top: int = 8, branch: Any = None, first: list[int] | None = None) -> dict[str, Any]:
+    """Forced E before any reasoning (qwen.py point 3). Three calls. With
+    ``branch`` the readout starts at that branch's point and ``first`` (the
+    ids that close its thinking) replaces the empty thinking block."""
     backend, tok = session.backend, session.backend.tokenizer
+    first = Q.EMPTY_THINK_IDS if first is None else first
     with session._lock, torch.no_grad():
-        past = copy.deepcopy(session._past)
-        pos = session.n_prompt
+        past = copy.deepcopy(session._past if branch is None else branch._past)
+        pos = session.n_prompt if branch is None else branch._pos
         dists = []
-        for seg in (Q.EMPTY_THINK_IDS, Q.SCORE_TAG_IDS, [Q.DIGIT_IDS[1]]):
+        for seg in (first, Q.SCORE_TAG_IDS, [Q.DIGIT_IDS[1]]):
             o = backend._forward(seg, past, pos)
             past = o.past_key_values
             pos += len(seg)
@@ -103,8 +106,8 @@ def forced(session: Any, top: int = 8) -> dict[str, Any]:
     def top_tokens(d: torch.Tensor) -> list[list]:
         p, i = d.topk(top)
         return [[tok.decode([int(j)]), int(j), float(q)] for q, j in zip(p, i, strict=True)]
-    out.update({"forward_calls": [Q.EMPTY_THINK, Q.SCORE_TAG, "1"],
-                "forward_call_ids": [Q.EMPTY_THINK_IDS, Q.SCORE_TAG_IDS, [Q.DIGIT_IDS[1]]],
+    out.update({"forward_calls": [tok.decode(first), Q.SCORE_TAG, "1"],
+                "forward_call_ids": [first, Q.SCORE_TAG_IDS, [Q.DIGIT_IDS[1]]],
                 "top_after_empty_think": top_tokens(dists[0]), "top_at_score": top_tokens(d1),
                 "top_after_1": top_tokens(d2)})
     return out
