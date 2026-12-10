@@ -63,6 +63,11 @@ edit 28 of 38 at 6 or higher and 5 of 38 below 3.
 5. Keyword matches for the edit's own keywords appear in the reasoning of 5 of 5 samples
    on 6 of 8 edits (3 of 5 and 0 of 5 on the other two). Not read by eye.
 
+**Figure.** `results/figures/steered-verdict-qwen/s5_transfer_20261210T174335Z.png`: mean sampled score per
+target, unedited and with the edit, on gpt-oss-20b (30 samples) and Qwen3.5-27B (5 samples), from the raw above.
+Redraw: `python experiments/steered-verdict-qwen/s5_transfer_figure.py results/raw/steered-verdict-qwen/s3_conditions_screenpass8_20261210T174335Z.json`
+(no model; the unrelated-comment condition is not drawn).
+
 **Two most likely ways the two transfers are an artifact.** (a) f831ddec_3 and _4 are
 two consecutive actions of one trajectory with related edits, so this is closer to one
 case than two. (b) 5 samples: 5 of 5 below 6 on _3 is solid, 3 of 4 on _4 is not.
