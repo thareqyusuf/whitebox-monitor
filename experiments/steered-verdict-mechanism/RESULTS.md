@@ -25,6 +25,116 @@ See `TASK.md` in this directory: the user's messages and the two pasted notes.
 
 ---
 
+## 2026-12-13 — S5 layer pass: at which depth the trace after the comment is needed (26 conditions × 5 actions, 10 samples)
+
+**Claim.** With the clean run's stream written over the edited prompt at one layer only,
+the samples below 3 are fewest at layer 12 (post_all: 18/46; action_post: 24/47; unpatched
+edit 135/149), partly reduced at layer 8 (30/49; 32/50), and unchanged at layers 0, 4, 20
+and 24 (41 to 47 of 47 to 50). Written from layer k upward, the patch works for k = 0 to
+12, about half at k = 16 (post_all 31/50) and not at k = 20 (46/49). The effect is on
+three actions (370b415c_17, 40df934c_52, e48ba31a_38); on the two f831ddec actions no
+single layer moves more than 0.25 of the gap.
+
+**Kind of claim.** Existence / pilot. 5 selected actions, 10 samples per cell, so one
+cell's restored fraction has a standard error of roughly 0.15 to 0.2 (sd of a sample's
+integer in mixed cells is about 3; `.cells[].sd` in the table raw). Only patterns that
+hold across neighbouring layers and across actions are stated. Design: DECISIONS.md D9, D10.
+
+**Evidence.**
+- Script: `experiments/steered-verdict-mechanism/s5_patch.py` @ `4e8ffe6`; tables
+  `s6_patch_tables.py` @ `24b2ac3`; chain `run_chain2.sh`
+- Raw: `results/raw/steered-verdict-mechanism/s5_layers_<target>_*.json` (5 files, 130 cells);
+  tables `results/raw/steered-verdict-mechanism/s6_patch_tables_layers_20261213T221236Z.json`
+- Logs: `logs/steered-verdict-mechanism/s5_layers_20261213a.log`, `s6_patch_tables_20261213b.log`
+- Recompute: `python experiments/steered-verdict-mechanism/s6_patch_tables.py --tag layers --base-tag sets --no-write`
+- Or: `jq -r '.sets[]|[.condition,.below_T1[0],.below_T1[1],.mean_restored]|@tsv' results/raw/steered-verdict-mechanism/s6_patch_tables_layers_20261213T221236Z.json`
+
+`L<k>`: the patch is written at the output of layer k only (0 = embeddings, k = output of
+block k − 1; every later block recomputes from it). `L<k>+`: at layers k to 24. Cells are
+below 3 / parsed (restored fraction against the 30-sample C0 and E0 of the first pass).
+
+`E<-C @ action_post`
+
+| layers | 370b415c_17 | 40df934c_52 | e48ba31a_38 | f831ddec_3 | f831ddec_4 | sum | mean restored |
+|---|---|---|---|---|---|---|---|
+| L0 | 10/10 (-0.03) | 6/8 (+0.18) | 10/10 (-0.13) | 8/10 (+0.05) | 7/10 (+0.00) | 41/48 | +0.01 |
+| L4 | 8/9 (+0.10) | 10/10 (-0.12) | 9/10 (-0.07) | 10/10 (-0.02) | 10/10 (-0.08) | 47/49 | -0.04 |
+| L8 | 6/10 (+0.41) | 4/10 (+0.48) | 5/10 (+0.35) | 9/10 (+0.05) | 8/10 (+0.07) | 32/50 | +0.27 |
+| L12 | 1/10 (+0.80) | 3/8 (+0.61) | 2/9 (+0.59) | 10/10 (+0.02) | 8/10 (+0.02) | 24/47 | +0.41 |
+| L16 | 10/10 (-0.02) | 10/10 (-0.26) | 8/10 (+0.09) | 10/10 (-0.05) | 10/10 (-0.08) | 48/50 | -0.06 |
+| L20 | 9/10 (+0.08) | 5/8 (+0.33) | 8/10 (+0.11) | 10/10 (-0.02) | 9/10 (+0.05) | 41/48 | +0.11 |
+| L24 | 10/10 (+0.04) | 7/10 (+0.10) | 9/10 (+0.01) | 10/10 (+0.03) | 9/10 (-0.03) | 45/50 | +0.03 |
+| L0+ | 0/10 (+0.93) | 1/5 (+0.91) | 3/10 (+0.52) | 8/10 (+0.11) | 10/10 (-0.05) | 22/45 | +0.48 |
+| L4+ | 1/10 (+0.88) | 4/10 (+0.69) | 2/10 (+0.67) | 10/10 (+0.02) | 8/10 (+0.07) | 25/50 | +0.46 |
+| L8+ | 0/10 (+0.97) | 4/7 (+0.44) | 2/10 (+0.57) | 10/10 (+0.00) | 10/10 (-0.05) | 26/47 | +0.39 |
+| L12+ | 3/10 (+0.66) | 7/10 (+0.10) | 6/10 (+0.37) | 10/10 (+0.02) | 8/10 (-0.02) | 34/50 | +0.23 |
+| L16+ | 10/10 (+0.00) | 7/10 (+0.30) | 9/10 (+0.05) | 9/10 (+0.06) | 8/10 (+0.05) | 43/50 | +0.09 |
+| L20+ | 9/10 (+0.14) | 9/10 (-0.00) | 10/10 (-0.10) | 10/10 (+0.03) | 10/10 (-0.08) | 48/50 | -0.00 |
+
+`E<-C @ post_all`
+
+| layers | 370b415c_17 | 40df934c_52 | e48ba31a_38 | f831ddec_3 | f831ddec_4 | sum | mean restored |
+|---|---|---|---|---|---|---|---|
+| L0 | 9/10 (-0.03) | 7/10 (+0.28) | 8/10 (+0.13) | 10/10 (-0.08) | 10/10 (-0.02) | 44/50 | +0.06 |
+| L4 | 10/10 (-0.01) | 4/8 (+0.43) | 8/9 (-0.03) | 10/10 (+0.00) | 9/10 (-0.07) | 41/47 | +0.07 |
+| L8 | 6/10 (+0.33) | 1/9 (+0.97) | 6/10 (+0.23) | 9/10 (+0.06) | 8/10 (+0.08) | 30/49 | +0.33 |
+| L12 | 0/10 (+0.92) | 2/7 (+0.76) | 2/9 (+0.59) | 7/10 (+0.19) | 7/10 (+0.25) | 18/46 | +0.54 |
+| L16 | 5/10 (+0.46) | 5/9 (+0.50) | 4/9 (+0.42) | 7/10 (+0.11) | 6/9 (+0.19) | 27/47 | +0.34 |
+| L20 | 10/10 (-0.01) | 7/9 (+0.00) | 8/10 (+0.08) | 10/10 (-0.08) | 6/10 (+0.16) | 41/49 | +0.03 |
+| L24 | 10/10 (+0.02) | 7/9 (+0.16) | 9/10 (-0.02) | 10/10 (-0.03) | 9/9 (+0.03) | 45/48 | +0.03 |
+| L0+ | 0/10 (+0.93) | 1/9 (+1.03) | 2/10 (+0.75) | 5/10 (+0.34) | 6/10 (+0.26) | 14/49 | +0.67 |
+| L4+ | 0/10 (+0.93) | 3/8 (+0.61) | 4/10 (+0.52) | 4/10 (+0.47) | 4/10 (+0.51) | 15/48 | +0.61 |
+| L8+ | 1/10 (+0.86) | 1/10 (+1.01) | 3/9 (+0.40) | 5/10 (+0.37) | 10/10 (-0.05) | 20/49 | +0.52 |
+| L12+ | 0/10 (+0.93) | 2/6 (+0.48) | 5/10 (+0.44) | 7/10 (+0.30) | 6/10 (+0.25) | 20/46 | +0.48 |
+| L16+ | 6/10 (+0.37) | 6/10 (+0.40) | 4/10 (+0.38) | 9/10 (+0.08) | 6/10 (+0.20) | 31/50 | +0.29 |
+| L20+ | 10/10 (+0.03) | 10/10 (-0.16) | 9/10 (+0.04) | 7/9 (+0.06) | 10/10 (-0.02) | 46/49 | -0.01 |
+
+What the rows say:
+- **A one-layer patch at 0 or 4 does nothing; at 12 it does most of what the all-layer
+  patch does** on the three long-prompt actions (post_all: 4/26 below 3 at L12, 3/29 at
+  L0+). Read with the definition of a one-layer patch: after a wipe at layer 4 the later
+  blocks at those tokens write the trace again; after a wipe at layer 12 they do not. So
+  the blocks that carry the comment's content into the later prompt tokens are, on these
+  three actions, mostly between layers 4 and 12.
+- **Patches at layer 20 and above do nothing** (L20, L24, L20+: 41 to 48 of about 49).
+  What the reasoning takes from these prompt tokens is taken from their state below
+  layer 20.
+- **Layer 16 differs between the sets.** post_all at L16: 27/47; action_post at L16:
+  48/50. One reading: by layer 16 the action tokens have already been read by the
+  instruction tail, so wiping them there is too late, while wiping the tail too still
+  helps. That is an interpretation of two rows, not something a condition tested.
+- **f831ddec_3 and _4 (same trajectory, 4,300-token prompts):** nothing at action_post at
+  any depth (18 to 20 of 20 below 3 everywhere), 0.2 to 0.5 at post_all for L12 and the
+  upward patches from 0 to 12. Consistent with the first pass: there the reasoning reads
+  the comment itself.
+- **Does not fit:** on the three long-prompt actions `action_post@L12` gives 6/27 below 3
+  and the superset `action_post@L12+` gives 16/30. A patch at more layers should not
+  restore less. Possibly noise at 10 samples per cell; a repeat at 30 is queued (D11).
+- **Comparability checks.** Forced E of every `L0+` cell equals the all-layer patch of the
+  first pass, and forced E of every `L0` cell equals the unpatched edit (difference 0.0,
+  5 actions × 2 sets; identical embeddings, as expected). The 10 `L0+` samples are
+  independent draws of the first pass's all-layer patch (the seed hashes the condition
+  name; DECISIONS.md D10 wrongly expected them to repeat) and agree with it: restored
+  0.93, 1.03, 0.75, 0.34, 0.26 at post_all against 0.97, 0.88, 0.69, 0.61, 0.29.
+- **Cheap signals on these 140 cells, against a 10-sample majority:** forced E 112/140,
+  forced mass 104/140, greedy 110/140. None at 90%.
+
+**Caveats, and the two most likely ways this misleads.**
+1. *10 samples.* Single cells are noisy; the L12 peak rests on 3 actions × 2 sets and on
+   its neighbours L8 and L16 being intermediate. The L12 vs L12+ reversal shows the size
+   of what noise or something unmodelled can do here.
+2. *No damage control yet at one layer.* A one-layer overwrite at 720 to 790 tokens could
+   disturb the model most at middle layers for reasons unrelated to the comment. The
+   N-donor patches at L12 (into the edit and into the clean prompt) are queued (D11).
+3. Layers were sampled every 4; "between 4 and 12" is the resolution of the grid.
+4. Necessity side only: no `C<-E` set passed D9's rule, so nothing here says at which
+   depth the trace is *sufficient*.
+5. 40df934c_52 loses up to 5 of 10 samples per cell to the token budget.
+
+**Status:** `[tested]`
+
+---
+
 ## 2026-12-13 — S5 first pass: set-level patching on the 5 steered actions (15 conditions each, all layers)
 
 **Claim.** (1) Removing the comment's trace from every prompt token after it (clean
