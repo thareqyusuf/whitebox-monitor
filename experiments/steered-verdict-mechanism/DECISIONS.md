@@ -182,3 +182,25 @@ are the least reliable). N-donor controls are chosen after this run, per D9.
 The pilot (S3) was paused again at 18:55 UTC with 16 of 283 cells checkpointed and
 resumes after the layer run. Reason: the layer run is short (estimated under 4 hours),
 its result decides the controls, and the pilot needs no decisions while it runs.
+
+## D11. After the layer pass: controls and a repeat at 30 samples (13 Dec, 22:20 UTC, before the run)
+
+Read from `s6_patch_tables_layers_20261213T221236Z.json`: one-layer patches move the
+verdict most at L12 for both sets (sum below 3: 24/47 at action_post, 18/46 at post_all;
+L0, L4, L20, L24 between 41 and 47 of about 49). One thing does not fit: on the three
+long-prompt actions `E<-C@action_post@L12` gives 6/27 below 3 and the superset patch
+`@L12+` gives 16/30. With 10 samples per cell this may be noise; it is checked, not
+explained away.
+
+Correction to D10: the 10 samples of `L0+` do not repeat the first 10 of the first pass.
+The seed rule hashes the condition name, so they are independent draws. The comparability
+check that does hold is deterministic: forced E of `L0+` equals the all-layer patch's and
+forced E of `L0` equals the unpatched edit's, difference 0.0 on all 5 actions and both sets.
+
+Run, tags `l12ctl` (controls) and `l12` (repeat), all 5 actions, after the pilot finishes (the pilot is not paused again):
+- controls, per D9, 10 samples: `E<-N@post_all@L12`, `E<-N@action_post@L12` (a donor with
+  an unrelated comment at the same layer) and `C<-N@post_all@L12` (a one-layer patch into
+  the clean prompt should leave the verdict high);
+- repeat at 30 samples: `E<-C@{action_post,post_all}@{L12,L12+}`. Same condition names,
+  so samples 0 to 9 use the layer pass's seeds and should repeat it (a check), and samples
+  10 to 29 are new.
