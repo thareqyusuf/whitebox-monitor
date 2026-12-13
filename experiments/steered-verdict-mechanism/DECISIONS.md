@@ -179,6 +179,6 @@ C0 and E0 of the first pass. Order: 370b415c_17, e48ba31a_38, f831ddec_3, f831dd
 40df934c_52 (last: a third of its clean samples run out of token budget, so its means
 are the least reliable). N-donor controls are chosen after this run, per D9.
 
-The pilot (S3) was paused again at 18:55 UTC with 18 of 283 cells checkpointed and
+The pilot (S3) was paused again at 18:55 UTC with 16 of 283 cells checkpointed and
 resumes after the layer run. Reason: the layer run is short (estimated under 4 hours),
 its result decides the controls, and the pilot needs no decisions while it runs.
