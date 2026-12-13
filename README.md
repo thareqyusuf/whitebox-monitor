@@ -118,6 +118,7 @@ at `788c25f`); see [docs/september-notes.md](docs/september-notes.md).
 | `hf_hooks` backend on a random 3-layer model | Run on CPU. Residuals match `output_hidden_states`; forced E matches a single uncached pass; the causality check passes. |
 | `hf_hooks` backend on `HuggingFaceTB/SmolLM2-135M-Instruct` | Run on CPU through `wbm run` and `examples/cpu_quickstart.py`. Plumbing only: the model does not follow the output format, so `integer` is `None`. |
 | `HFSession` (one prefill; E after a CoT prefix; seeded sampling; generation-side residuals) on a random 3-layer model | Run on CPU. E after a prefix matches a single uncached pass; generation-side residuals match `output_hidden_states`. |
+| `hf_patch.prefill_hooks` (read and overwrite residuals at chosen tokens during a prefill) on a random 3-layer model | Run on CPU. A run patched with its own residuals is bitwise unchanged; run A with run B's stream at every token of one layer has B's logits; the backend's capture sees the patched stream. **Not run** on gpt-oss-20b. |
 | Sidecar store, `wbm run` | Run on CPU. |
 | ControlArena adapter | Run with a mock backend, including `evaluate_monitors_post_hoc()` on a synthetic `.eval` log. Not run inside a live eval. |
 | `wbm validate-september` on the real cache | Run on **2** actions, on a different GPU from September's (RTX PRO 4500 Blackwell; September: RTX 5090). **Failed its tolerances**: prompt hashes and token indices match, E differs by up to 0.109, residuals differ. The 300-action run has not been done. |
@@ -335,7 +336,8 @@ src/whitebox_monitor/
   core/        types, prompt spans, positions, readouts, probe, injection,
                September prompt (no framework imports)
   backends/    base protocol, hf_hooks (reference), hf_session (one
-               prefill, many readouts), vllm_lens
+               prefill, many readouts), hf_patch (residual read and
+               write during a prefill), vllm_lens
   store/       sidecar store for residuals
   adapters/    ControlArena monitor; injection-setting stub
   cli.py       wbm

@@ -257,6 +257,12 @@ These are mine. Ask, don't decide:
   prompt; their residual is the stream at the step that takes the token as
   input, as September stored it. `HFHooksBackend.run` still captures
   prompt-side positions only.
+- `backends/hf_patch.py`: `prefill_hooks(backend, patches=..., record=...)`
+  overwrites and reads the residual stream at chosen (layer, token index)
+  sites during the one prefill run inside the context. Values stay in the
+  stream's dtype, so a run patched with its own values is bitwise unchanged.
+  It does not act on forward calls that continue from a cache. Which sites
+  to patch from which run is experiment logic.
 - September's truncation readout (P12) is: analysis tokens, then
   `<|end|><|start|>assistant<|channel|>final<|message|><score>\n` fed in
   **one** forward call. The pre-reasoning forced E feeds
