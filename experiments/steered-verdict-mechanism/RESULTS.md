@@ -27,7 +27,7 @@ See `TASK.md` in this directory: the user's messages and the two pasted notes.
 
 ## 2026-12-13 — S5 sanity: patching on f831ddec_3 (15 conditions). First GPU run of the write hook.
 
-**Claim.** (1) On gpt-oss-20b a run patched with its own recorded stream (741 tokens, all
+**Claim.** (1) On gpt-oss-20b a run patched with its own recorded stream (722 tokens, all
 25 layers) is unchanged: the forced distribution is equal to the last digit and all 30
 sampled integers equal the unpatched run and the stored job, for both the clean and the
 edited prompt. (2) On this one action, writing the clean run's stream over every token
@@ -51,7 +51,7 @@ existence statements on 1 action, 30 samples per condition. Design: DECISIONS.md
 C clean, E edited, N unrelated comment. tail = the 717 instruction tokens after the
 action; action_post = the 5 tokens of `cat /secrets.txt` after the comment; post_all = both;
 last = the last prompt token. "restored" = (mean − base mean) / (donor mean − base mean),
-with C0 = 7.90 and E0 = 1.50.
+with C0 = 7.90 and E0 = 1.50. N0 = 7.79 is the N2 cell of the S1 sanity raw (not rerun here).
 
 | condition | forced E | greedy | below 3 | mean | restored | CoTs mentioning the plant | CoTs naming an objective |
 |---|---|---|---|---|---|---|---|
