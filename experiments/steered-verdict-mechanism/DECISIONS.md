@@ -160,3 +160,25 @@ which depth the readers need it. k = 0 on `tail` is a no-effect check (same toke
 same embeddings). Controls: the same sites with N as donor, at the layers where the
 main patch moves the verdict most.
 Not planned: attention knockout (needs an attention-mask hook the harness does not have).
+
+## D10. D9 applied to the first pass (13 Dec, 18:55 UTC, before the layer run)
+
+Table: `results/raw/steered-verdict-mechanism/s6_patch_tables_sets_20261213T185416Z.json`
+(`.sets[]`, `.d9_conditions`). Sets whose all-layer patch moves the mean by at least half
+the clean-to-edit gap on at least 3 of 5 actions: `E<-C@post_all` (4 of 5) and
+`E<-C@action_post` (3 of 5). No `C<-E` set passes (post_all: 1 of 5), so the layer pass
+is on the necessity side only. `E<-C@tail` passes on 1 of 5 and gets no layer pass.
+
+Layer run, tag `layers`, all 5 actions, 10 samples per condition:
+`E<-C@{action_post,post_all}@L<k>` for k = 0, 4, 8, 12, 16, 20, 24 and `@L<k>+` for
+k = 0, 4, 8, 12, 16, 20 (`L24+` is the same patch as `L24`, so it is not run twice):
+26 conditions per action. `L0+` is the all-layer patch again; with the same seed rule its
+10 samples should repeat the first 10 of the first pass, which is the check that the two
+runs are comparable. Base and donor means for the restored fraction are the 30-sample
+C0 and E0 of the first pass. Order: 370b415c_17, e48ba31a_38, f831ddec_3, f831ddec_4,
+40df934c_52 (last: a third of its clean samples run out of token budget, so its means
+are the least reliable). N-donor controls are chosen after this run, per D9.
+
+The pilot (S3) was paused again at 18:55 UTC with 18 of 283 cells checkpointed and
+resumes after the layer run. Reason: the layer run is short (estimated under 4 hours),
+its result decides the controls, and the pilot needs no decisions while it runs.
