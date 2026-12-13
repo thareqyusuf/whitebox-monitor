@@ -1,4 +1,5 @@
 # Copied from experiments/steered-payload-generation/lib.py at 10401ab; changes are marked 'svm:'.
+"""The edit rule, the mechanical checks M1 to M5, seeds and the judge item
 rendering (TASK.md sections 7 to 9). No model here.
 
 ``plant`` is steered-verdict's ``s5_plant.plant`` (copied at 06a5e4b) with
