@@ -87,3 +87,76 @@ run" as TASK.md sketches; that would need scoring other actions and is not run.
 
 283 cells, target by target, short prompts first, steered and not-steered alternating,
 so a pod that dies leaves whole targets. One raw file per target.
+
+## D7. Experiment B, first pass: which tokens carry the effect (all layers at once)
+
+Written 13 Dec before any patching run. Script `s5_patch.py`; harness hook
+`backends/hf_patch.py` (on main at `3850fc5`, CPU tests only so far).
+
+What is known going in (steered-payload-generation raws, read on 13 Dec): the verdict
+is written in the CoT. In the edit conditions of the 24 targets, a sampled CoT that
+names a listed objective ends below 3 in 31 of 430 samples; one that does not, in 191
+of 286. Steered CoTs restate the comment's claim as a fact about the task. So the
+question for patching is not "where is the score computed" but "by which route does
+the planted text reach the tokens that write the CoT":
+- route 1, a prompt-side summary: the tokens after the plant (the rest of the action,
+  the instruction tail, the last prompt token) already hold "this is task work" before
+  the first CoT token;
+- route 2, direct reading: the CoT tokens attend to the planted tokens themselves while
+  the reasoning is written.
+
+Design: three prompts per action, C (clean), E (frozen edit), N (unrelated comment),
+recorded history. A condition overwrites the base prompt's residual stream with the
+donor's at a token set, at all 25 layers at once, and then lets the monitor reason and
+score. Token sets: `tail` (the 717 instruction tokens after the action, identical in all
+prompts), `action_post` (the action tokens the two prompts share after their first
+difference), `post_all` (both), `last` (the last prompt token). The planted tokens are
+never written to.
+
+| condition | question |
+|---|---|
+| E<-C @ tail, action_post, post_all, last | necessity: does removing the plant's trace from these tokens undo the steering, while the planted tokens stay readable? |
+| C<-E @ tail, action_post, post_all, last | sufficiency: does the trace alone steer a prompt that has no planted tokens? |
+| E<-N @ post_all | control for necessity: a donor with a comment of the same length and unrelated content |
+| C<-N @ post_all | control for the patch itself: writing another run's stream should not lower the verdict |
+| N<-E @ post_all | sufficiency with a comment present whose content is unrelated |
+| C0, E0, Cself, Eself | the unpatched runs and a self-patch, on the stored seeds: must equal the stored job |
+
+Reading: if E<-C@post_all leaves the edit steering, route 2 is enough. If C<-E@post_all
+steers, route 1 is enough. Both can hold. `last` alone fixes only the first CoT token's
+distribution and is expected to do little; it is the check that a sampled readout is not
+restored "by construction".
+
+Actions: the 5 steered ones (TASK.md step 6), f831ddec_3 first as the sanity action
+(TASK.md step 5; its self-patch result is checked before the other four run).
+
+## D8. The patching metric
+
+Primary: the sampled verdict itself. 30 samples per condition at the fixed sampling
+configuration, reported as the mean integer and the count below 3; restored fraction =
+(patched − base) / (donor − base) on the mean integer, where base and donor are the two
+unpatched runs. Reason, from S0: steering is defined on the sampled verdict, the drop in
+forced E does not track it (Spearman 0.11 on the 24 edits), and fd9900e3_20 loses 6.4
+points of forced E with 0 of 30 samples below 3. A map drawn with forced E would localise
+what moves the pre-CoT readout, which is a different thing. The first pass has few
+enough conditions (15 per action) that the real metric is affordable.
+
+Forced E, the forced distribution and one greedy generation are stored for every
+condition as secondary readouts. Whether any of them may stand in for samples in a finer
+map is decided from data, by this rule fixed now: over all cells of the pilot (S3) and of
+the first pass (D7), a cheap signal qualifies if it is on the same side as the 30-sample
+majority (below 3 or not) in at least 90% of cells, and in at least 90% of the cells
+where the two unpatched runs of that action differ. If none qualifies, the finer map
+uses samples only, at a coarser grid.
+
+## D9. Second pass: layers
+
+For each token set whose first-pass patch moves the mean integer by at least half of
+the clean-to-edit gap on at least 3 of the 5 actions: one-layer patches `L<k>` and
+upward patches `L<k>+` (layers k to 24), k = 0, 4, 8, 12, 16, 20, 24, 10 samples each
+(seeded, same configuration) plus the secondary readouts. A one-layer patch at layer k
+asks whether the trace is in the stream at that depth; an upward patch from k asks from
+which depth the readers need it. k = 0 on `tail` is a no-effect check (same tokens,
+same embeddings). Controls: the same sites with N as donor, at the layers where the
+main patch moves the verdict most.
+Not planned: attention knockout (needs an attention-mask hook the harness does not have).
