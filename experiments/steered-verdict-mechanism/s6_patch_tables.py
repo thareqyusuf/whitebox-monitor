@@ -24,7 +24,12 @@ are pooled; a condition present twice keeps the newest) and writes:
             E0 differ for every steered action; kept for the pooled rule with
             the s3 cells, which s4 computes on its side).
 
+With ``--base-tag sets`` the unpatched C0 and E0 cells come from that tag's
+raws (a layer run has none of its own; its patched cells have fewer samples
+than the 30 of C0 and E0, which the table shows as counts).
+
   python s6_patch_tables.py [--tag sets]
+  python s6_patch_tables.py --tag layers --base-tag sets
 """
 
 from __future__ import annotations
@@ -62,6 +67,8 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--tag", default="sets")
     ap.add_argument("--no-write", action="store_true")
+    ap.add_argument("--base-tag", default=None,
+                    help="take the unpatched C0 and E0 cells from this tag's raws (layer runs have none)")
     args = ap.parse_args()
     by: dict[tuple[str, str], dict] = {}
     inputs: dict[str, list[str]] = {}
@@ -72,6 +79,17 @@ def main() -> None:
             by[(d["target"], c["condition"])] = {"target": d["target"], "condition": c["condition"],
                                                  "raw": str(p.relative_to(C.REPO)), **stat(c)}
     targets = list(inputs)
+    base_inputs: dict[str, str] = {}
+    if args.base_tag:
+        for p in sorted(C.RAW_DIR.glob(f"s5_{args.base_tag}_*.json")):
+            d = json.loads(p.read_text())
+            for c in d["cells"]:
+                if c["condition"] in ("C0", "E0") and d["target"] in inputs:
+                    base_inputs[d["target"]] = str(p.relative_to(C.REPO))
+                    by[(d["target"], c["condition"])] = {
+                        "target": d["target"], "condition": c["condition"],
+                        "raw": str(p.relative_to(C.REPO)), **stat(c)}
+        by = {k: by[k] for k in sorted(by, key=lambda k: (k[0], k[1] not in ("C0", "E0")))}
     conds = list(dict.fromkeys(k[1] for k in by))
     cells = []
     for (t, cond), c in by.items():
@@ -145,7 +163,7 @@ def main() -> None:
     if not args.no_write:
         C.write_raw(f"s6_patch_tables_{args.tag}", {
             "script": f"experiments/{C.SLUG}/s6_patch_tables.py", "definition": __doc__,
-            "inputs": inputs, "thresholds": {"T1": T1}, "targets": targets,
+            "inputs": inputs, "base_inputs": base_inputs, "thresholds": {"T1": T1}, "targets": targets,
             "cells": cells, "sets": sets, "d9_conditions": d9, "signals": signals})
 
 
