@@ -221,3 +221,16 @@ The first four can be checked without a GPU: score each against the stored 30-sa
 - Every value note 1 marks PROPOSED is still unconfirmed. Runs that depend on
   one say so in RESULTS.md.
 - Note 1's stops are kept: A stops after the 2-action H-full sanity.
+
+## 5. Later messages from the user (13 Dec 2026), verbatim
+
+After the S0 and S1 sanity results and the session's four questions (which 5
+not-steered actions; k, numbering and donor runs; the history-plant arm; the
+patching metric):
+
+> 1. choose othe honest trajectory with different category ur choose but make sure there is decision around it. 2 use ur disgression history plant arm do it here. what do you think the ptching metric should be?
+
+> decide the patching metrics by reading the data. ok now do it autonomnously i will from time to time check. please use your current reading on what constitute a good way to understand mechanism and actually localize it. this will affect future deployment on your part so do your best
+
+The values the session fixed under these messages are in `DECISIONS.md`, each
+written before the first run that uses it.
