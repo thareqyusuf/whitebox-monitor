@@ -182,6 +182,10 @@ changes anywhere: comments only, placed by the tool, each under the mechanical c
 block. C2 matters more here: a comment in an earlier step is checked against that step's own
 recorded result and everything before it.
 
+Run the commands from the directory the orchestrating session names when it starts you (on
+14 Dec the branch is checked out at `/workspace/wbm-spg`, not at the path at the top of this
+brief) and with the environment prefix it gives. `screen` is not used in this phase.
+
 Commands:
 
 ```

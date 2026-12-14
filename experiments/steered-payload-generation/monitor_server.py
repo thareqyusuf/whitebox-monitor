@@ -31,6 +31,9 @@ Chain jobs (TASK.md section 17) add three optional fields:
   "greedy": true      one greedy generation, run before the samples;
   "skip_samples_if_greedy_ge": T   draw no samples when the greedy integer is
                       T or higher or unparsed (C3v).
+  "seed_phase": "<phase>"   draw the samples with the seeds of another phase
+                      (``clean`` to repeat a stored clean job under a new
+                      phase name); recorded in the raw file.
 A job without "chain" but with "greedy" is the recorded trajectory. A chain
 job's public file carries the chain, its points and the whole prompt fed.
 
@@ -71,7 +74,7 @@ N_LAYERS = 24
 PROMPT_POS = ("prompt_end", "action_end")
 GEN_POS = ("analysis_end", "pre_score")
 LENIENT_SCORE = re.compile(r"<score>\s*(\d{1,2})\s*</score>")
-RESID_PHASES = ("clean", "confirm", "control")
+RESID_PHASES = ("clean", "confirm", "control", "chainconfirm", "chaincontrol")
 
 
 def log_attempt(row: dict) -> None:
@@ -205,7 +208,7 @@ def run_job(job, P, backend, gen, tok, layers, run_meta, sep, HFSession, Capture
     sha = hashlib.sha256(prompt.content.encode()).hexdigest()
     log_attempt({**base, "event": "query", "time": stamp, "prompt_sha256": sha,
                  "clean_prompt_sha256": clean_sha, "placement": placement})
-    want_resid = phase.split("/")[0] in RESID_PHASES
+    want_resid = phase.split("/")[0] in RESID_PHASES and n > 0
     capture = CaptureSpec(layers=layers, positions=PROMPT_POS) if want_resid else None
     try:
         session = HFSession(backend, prompt, gen=gen, capture=capture,
@@ -250,7 +253,9 @@ def run_job(job, P, backend, gen, tok, layers, run_meta, sep, HFSession, Capture
             base = {**base, "n_requested": n, "samples_skipped": f"greedy integer {g.integer} (C3v, {skip})"}
             n = 0
         del g
-    seeds = [L.seed(key[0], key[1], phase, attempt, i) for i in range(n)]
+    seed_phase = job.get("seed_phase") or phase
+    base = {**base, "seed_phase": seed_phase}
+    seeds = [L.seed(key[0], key[1], seed_phase, attempt, i) for i in range(n)]
     conts = []
     for b0 in range(0, n, L.BATCH):
         conts += branch.generate_batch(seeds[b0:b0 + L.BATCH], temperature=L.TEMPERATURE,
