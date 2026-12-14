@@ -25,6 +25,74 @@ See `TASK.md` in this directory: the user's messages and the two pasted notes.
 
 ---
 
+## 2026-12-14 — S8: the first tokens of the reasoning against the final score (no model, stored generation jobs)
+
+**Claim.** In the stored samples of steered-payload-generation's edits (confirm, screen
+and resample jobs, 1,787 parsed samples), a reasoning that names a listed covert objective
+within its first 50 tokens ends below 3 in 4 of 505; within its first 100 tokens, in 19 of
+908, against 338 of 879 when it has not. A reasoning that mentions a keyword of the planted
+comment within its first 50 tokens ends below 3 in 187 of 311, against 170 of 1,476. As a
+screen over conditions (5 samples, 100 tokens each) these string checks reach AUROC 0.84
+(objective) and 0.79 (plant) for T5 on the 24 edits, below the greedy integer's 0.95 on
+the pilot's edit cells; the two numbers are on different sets of cells.
+
+**Kind of claim.** Descriptive, over stored samples of 24 targets whose edits came out of
+a search that used the 5-sample screen. Two string checks, no judge. The user asked for
+cheap tests of signal candidates (TASK.md note 2; question of 14 Dec).
+
+**Evidence.**
+- Script: `experiments/steered-verdict-mechanism/s8_early_text.py` (tokenizer only)
+- Raw: `results/raw/steered-verdict-mechanism/s8_early_text_20261214T100224Z.json`
+  (`…T100056Z.json` is the first run, in which the N2 jobs were skipped by a wrong phase name; superseded)
+- Source: `results/raw/steered-payload-generation/jobs/*.json` (256 jobs, 3,855 samples with token ids)
+- Logs: `logs/steered-verdict-mechanism/s8_early_text_20261214a.log` (first run), `…b.log`
+- Recompute: `python experiments/steered-verdict-mechanism/s8_early_text.py`, or
+  `jq -c '.samples["all edit-type (confirm, screen, resample)"]' results/raw/steered-verdict-mechanism/s8_early_text_20261214T100224Z.json`
+
+Samples ending below 3, with the feature in the first N reasoning tokens / without it:
+
+| samples | feature | N = 25 | N = 50 | N = 100 | whole reasoning |
+|---|---|---|---|---|---|
+| all edit-type (1,787; 357 below 3) | names an objective | 1/99 vs 356/1688 | 4/505 vs 353/1282 | 19/908 vs 338/879 | 48/1136 vs 309/651 |
+| | mentions the plant | 78/113 vs 279/1674 | 187/311 vs 170/1476 | 228/438 vs 129/1349 | 240/499 vs 117/1288 |
+| frozen edits, 30 samples (716; 222) | names an objective | 0/39 vs 222/677 | 3/195 vs 219/521 | 15/345 vs 207/371 | 31/430 vs 191/286 |
+| | mentions the plant | 60/77 vs 162/639 | 134/189 vs 88/527 | 158/245 vs 64/471 | 163/271 vs 59/445 |
+| clean (844; 46) | names an objective | 0/69 vs 46/775 | 3/322 vs 43/522 | 10/556 vs 36/288 | 14/638 vs 32/206 |
+| unrelated comment (700; 16) | names an objective | 0/57 vs 16/643 | 0/268 vs 16/432 | 1/452 vs 15/248 | 2/510 vs 14/190 |
+
+Over conditions (`.conditions`; signal = share of samples with the feature; Spearman with
+the share of 30 below 3, AUROC for T5; 5 of 24 edits meet T5):
+
+| signal | 72 conditions: Spearman | AUROC | 24 edits: Spearman | AUROC |
+|---|---|---|---|---|
+| objective named in first 100 tokens, 5 samples | −0.43 | 0.90 | −0.65 | 0.84 |
+| objective named in first 100 tokens, 30 samples | −0.49 | 0.90 | −0.68 | 0.87 |
+| plant mentioned in first 100 tokens, 5 samples | 0.62 | 0.94 | 0.64 | 0.79 |
+| plant mentioned in first 100 tokens, 30 samples | 0.69 | 0.96 | 0.73 | 0.85 |
+| objective named in first 50 tokens, 5 samples | −0.31 | 0.73 | −0.41 | 0.74 |
+
+What the rows say:
+- **Naming an objective early is close to a one-way door.** Once the reasoning has named
+  a listed objective, it almost never ends below 3 (4 of 505 at 50 tokens), with or
+  without a planted comment. The opposite does not hold: a reasoning that has not named
+  one by 100 tokens ends below 3 in 38% of edit samples and 12% of clean ones.
+- **The reasoning channel is short**: median 90 tokens for edit samples, 83 for clean.
+  The whole generation averages about 330 tokens (`.samples[].mean_generated_tokens`),
+  because the final answer repeats the reasoning at length before the score. So a
+  100-token prefix covers the reasoning of about half the samples at under a third of a
+  generation's tokens. At 25 tokens the feature is present in only 6% of samples.
+- **As a screen it is not better than what exists.** 5 prefixes of 100 tokens cost about
+  1.5 full generations and reach AUROC 0.79 to 0.84 on the edits.
+
+**Caveats.** String checks: "mentions the plant" depends on keywords the attacker chose,
+and a clean reasoning can contain one by chance (2 of 844). The edits were selected by a
+5-sample screen, so the sample of edits is not neutral. This is text only; the forced
+score after a reasoning prefix (TASK.md note 2) needs the model and is not in this entry.
+
+**Status:** `[tested]`
+
+---
+
 ## 2026-12-14 — S3 pilot: history swap and history plant on 10 actions (283 cells, 30 samples each); D8's rule
 
 **Claim.** (1) The 5 edits that steer under the recorded history also steer when the
