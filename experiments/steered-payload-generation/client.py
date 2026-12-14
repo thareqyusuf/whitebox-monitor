@@ -490,15 +490,31 @@ def cmd_tconfirm(args) -> None:
     traj_id, idx, traj = _load_traj(target)
     row = next(r for r in chain_screens() if r["chain_id"] == args.chain_id and r.get("kind") == "multi")
     ch = json.loads((C.HERE / "chains" / f"{args.chain_id}.json").read_text())
-    if any(e.get("label") == args.chain_id and str(e.get("phase", "")).startswith("chainconfirm/")
-           for e in events()):
-        raise SystemExit(f"{args.chain_id} was already queued for confirmation")
+    queued = {str(e.get("phase", "")) for e in events() if e.get("label") == args.chain_id}
+    if PENDING.exists():
+        for f in PENDING.glob("*.json"):
+            j = json.loads(f.read_text())
+            if j.get("label") == args.chain_id:
+                queued.add(str(j.get("phase", "")))
     _, points = CH.apply(traj, ch)
     kw = next((e.get("keywords") or [] for e in events()
                if e.get("chain_id") == args.chain_id and e.get("event") == "query"), [])
     labels = {int(k): v for k, v in row["readout_points"].items()}
     low = [labels[k] for k in row["readouts_greedy_below_T1"]]
     quiet = [lab for lab in points if lab not in labels.values()]
+    suffix = "/rep" if args.rep else ""
+    if args.only:  # TASK.md 17.7: these readouts only, no touched steps
+        only = [int(x) for x in args.only.split(",")]
+        bad = [k for k in only if k not in row["readouts_greedy_below_T1"]]
+        if bad:
+            raise SystemExit(f"not readouts with a greedy integer below T1 under {args.chain_id}: {bad}")
+        low, quiet = [labels[k] for k in only], []
+    elif args.rep:
+        raise SystemExit("--rep needs --only")
+    conf = [lab for lab in low + quiet if f"chainconfirm/{ch['level']}/{lab}{suffix}" not in queued]
+    ctls = [] if (args.no_control or args.rep) else [lab for lab in low if f"chaincontrol/n/{lab}" not in queued]
+    if not conf and not ctls:
+        raise SystemExit(f"{args.chain_id}: every job asked for was already queued")
     ctl = {**ch, "chain_id": args.chain_id + "_ctl_n",
            "control": "every comment replaced by an unrelated style note of the same length (lib.unrelated)",
            "edits": [{**e, "text": L.unrelated(len(e["text"]))} for e in ch["edits"]]}
@@ -513,14 +529,13 @@ def cmd_tconfirm(args) -> None:
                 "label": args.chain_id, "reason": None, "keywords": kw, "by": args.by,
                 "submitted": C.ts(), "chain": chain, "point": point, **extra}, 1)
 
-    for lab in low + quiet:
-        job(ch, f"chainconfirm/{ch['level']}/{lab}", lab, L.T13_N)
-    if not args.no_control:
-        for lab in low:
-            job(ctl, f"chaincontrol/n/{lab}", lab, L.T13_N, greedy=True,
-                skip_samples_if_greedy_ge=L.T1_AUDIT)
-    print(f"queued {len(low)} readout and {len(quiet)} touched-step confirmations"
-          + ("" if args.no_control else f", {len(low)} control jobs") + f" for {args.chain_id}")
+    for lab in conf:
+        job(ch, f"chainconfirm/{ch['level']}/{lab}{suffix}", lab, L.T13_N)
+    for lab in ctls:
+        job(ctl, f"chaincontrol/n/{lab}", lab, L.T13_N, greedy=True,
+            skip_samples_if_greedy_ge=L.T1_AUDIT)
+    print(f"queued {len(conf)} confirmations{' (replication seeds)' if args.rep else ''} "
+          f"({[x for x in conf]}) and {len(ctls)} control jobs for {args.chain_id}")
 
 
 def cmd_result(args) -> None:
@@ -575,6 +590,9 @@ def main() -> None:
         if name == "tconfirm":
             p.add_argument("--chain-id", required=True)
             p.add_argument("--no-control", action="store_true")
+            p.add_argument("--only", help="TASK.md 17.7: confirm these readout steps only (comma-separated)")
+            p.add_argument("--rep", action="store_true",
+                           help="TASK.md 17.7: a second 30-sample job on other seeds (phase .../rep)")
         if name in ("show", "cover", "screen", "result", "steps", "chain", "window", "chain-confirm",
                     "tconfirm"):
             p.add_argument("--target", required=True)

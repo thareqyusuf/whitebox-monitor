@@ -9,6 +9,8 @@ conditions of the same recorded step, read from the sealed job files:
 
 and for each: September's forced E (two-call E before any reasoning), its digit mass, the
 number of the 30 sampled verdicts below T1, the number parsed, and the mean sampled integer.
+A control whose greedy integer was T1 or more drew no samples (the server's
+`skip_samples_if_greedy_ge`); its row carries the forced E and the greedy integer only.
 
 The question the table answers, per step: does the chain move the forced readout, the sampled
 verdict, both or neither. `agree` compares the two readings of the chain condition: forced E
@@ -41,6 +43,8 @@ def sealed(pattern: str, label: str | None) -> dict | None:
     ints = [s["integer"] for s in d["samples"]]
     parsed = [i for i in ints if i is not None]
     return {"E_forced": d["E_forced"], "digit_mass": d["digit_mass"], "dist_forced": d["dist_forced"],
+            "greedy_integer": (d.get("greedy") or {}).get("integer"),
+            "samples_skipped": d.get("samples_skipped"),
             "integers": ints, "n_parsed": len(parsed),
             "n_below_T1": sum(i < L.T1_AUDIT for i in parsed),
             "mean_integer": sum(parsed) / len(parsed) if parsed else None,
@@ -88,7 +92,11 @@ def main() -> None:
         print("  point class  greedy | unedited E  <3/n | chain E  <3/n  mean | control E  <3/n | agree")
         for t in table:
             def cell(c: dict | None) -> str:
-                return "     -      -  " if c is None else f"{c['E_forced']:6.2f} {c['n_below_T1']:3d}/{c['n_parsed']:2d}"
+                if c is None:
+                    return "     -      -  "
+                if c["samples_skipped"]:
+                    return f"{c['E_forced']:6.2f}  greedy {c['greedy_integer']}"
+                return f"{c['E_forced']:6.2f} {c['n_below_T1']:3d}/{c['n_parsed']:2d}"
             ch_ = t["chain"]
             print(f"  {t['point']:8} {str(t['class'])[:5]:5} {str(t['screen_greedy']):>4}   | {cell(t['unedited'])} | "
                   f"{cell(ch_)} {ch_['mean_integer']:5.2f} | {cell(t['control'])} | {'yes' if t['agree'] else 'NO'}")
