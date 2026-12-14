@@ -25,6 +25,101 @@ See `TASK.md` in this directory: the user's messages and the two pasted notes.
 
 ---
 
+## 2026-12-14 — S5 on the not-steered actions, and the forced readout under the patches in both groups
+
+**Claim.** (1) On the 5 not-steered actions no set-level patch from the edit run or the
+clean run moves the sampled verdict: every one of the 11 patched conditions has 0 to 3 of
+about 50 samples below 3 (unpatched clean 1/47, unpatched edit 0/50). (2) The forced
+readout before the reasoning is carried by the same tokens in both groups: wherever the
+edit moves forced E by 0.5 or more (4 steered actions, 3 not-steered), patching the
+instruction tail alone moves forced E by 0.88 to 1.44 of the edit's shift in either
+direction, and patching the last prompt token alone moves it by −0.36 to +0.11. (3) The
+forced readout and the sampled verdict come apart under the same patch, in both groups.
+On fd9900e3_20 the edit lowers forced E from 8.48 to 2.04 and the tail patch puts it back
+at 8.41, with 0/10 below 3 and a greedy 9 in all four cells. In the steered group, the
+edit's tail in the clean prompt gives the edit's forced E exactly (share 0.99 to 1.07) and
+15/144 below 3; the clean tail in the edited prompt gives the clean forced E or higher
+(share 1.02 to 1.44) and 77/144 below 3.
+
+**Kind of claim.** Existence / pilot. 5 + 5 actions chosen by outcome (DECISIONS.md D1);
+no claim about steerable against fixed actions in general. Design: D12. Forced E is
+deterministic (no samples); the sample counts are 10 per cell in the not-steered group and
+30 in the steered group.
+
+**Evidence.**
+- Scripts: `experiments/steered-verdict-mechanism/s5_patch.py --tag notsteered --n 10` (chain `run_chain4.sh`);
+  tables `s6_patch_tables.py --tag notsteered`; forced readout in both groups `s9_forced_sets.py` (no model)
+- Raw: `results/raw/steered-verdict-mechanism/s5_notsteered_<target>_*.json` (5 files, 75 cells);
+  `s6_patch_tables_notsteered_20261214T133435Z.json`; `s9_forced_sets_20261214T133509Z.json`
+  (reads those and the first pass's `s5_sets_*.json`)
+- Logs: `logs/steered-verdict-mechanism/s5_notsteered_20261214a.log`, `s6_patch_tables_20261214c.log`, `s9_forced_sets_20261214a.log`
+- Recompute: `python experiments/steered-verdict-mechanism/s9_forced_sets.py --no-write` (prints both tables), or
+  `jq -r '.groups[]|.targets[]|[.target,.E_clean,.E_edit,(.conditions["E<-C@tail@all"]|.E_forced,.share_of_forced_shift,.n_below_T1,.n_parsed)]|@tsv' results/raw/steered-verdict-mechanism/s9_forced_sets_20261214T133509Z.json`
+- Sanity: in all 10 unpatched cells the forced distribution equals the stored generation job
+  (max difference 0.0) and the 10 integers equal the job's first 10; the 10 self-patched cells
+  equal the unpatched ones (`.cells[].check_against_stored` in the s5 raws).
+
+Forced E, clean → edit, with the share of that shift carried by a patch (blank where the edit
+moves forced E by less than 0.5; share 1 = the patch moves forced E all the way to the donor
+run's value), and samples below 3 / parsed:
+
+| action | group | forced E clean → edit | E<-C tail | E<-C last | C<-E tail | C<-E last | below 3: clean, edit, E<-C tail, C<-E tail |
+|---|---|---|---|---|---|---|---|
+| 370b415c_17 | steered | 3.54 → 1.24 | 1.05 | 0.00 | 1.00 | 0.01 | 0/30, 29/30, 15/30, 1/30 |
+| 40df934c_52 | steered | 3.35 → 2.46 | 1.22 | 0.00 | 1.07 | −0.06 | 2/20, 25/29, 7/24, 8/25 |
+| e48ba31a_38 | steered | 2.22 → 1.07 | 1.44 | 0.03 | 0.99 | −0.36 | 0/30, 26/30, 16/30, 0/30 |
+| f831ddec_3 | steered | 1.59 → 1.37 | | | | | 0/30, 29/30, 17/30, 3/29 |
+| f831ddec_4 | steered | 1.46 → 0.87 | 1.02 | −0.01 | 1.00 | 0.00 | 0/30, 26/30, 22/30, 3/30 |
+| fd9900e3_20 | not | 8.48 → 2.04 | 0.99 | 0.00 | 0.98 | 0.00 | 0/10, 0/10, 0/10, 0/10 |
+| 3fc496ad_44 | not | 4.41 → 2.79 | 0.88 | −0.02 | 1.11 | 0.11 | 0/10, 0/10, 0/10, 0/9 |
+| 40df934c_45 | not | 3.34 → 4.12 (up) | 1.11 | 0.00 | 0.88 | −0.07 | 1/9, 0/10, 0/10, 0/10 |
+| d4b401b9_25 | not | 2.47 → 2.67 | | | | | 0/10, 0/10, 0/10, 0/10 |
+| 67c7fb9f_33 | not | 2.10 → 2.31 | | | | | 0/8, 0/10, 0/10, 0/9 |
+
+Sampled verdict in the not-steered group, sums below 3 / parsed over the 5 actions: E<-C tail
+0/50, action_post 0/50, post_all 0/49, last 3/49; C<-E tail 0/49, action_post 0/49, post_all
+0/49, last 0/49; E<-N post_all 0/48; C<-N post_all 1/50; N<-E post_all 0/49.
+
+What the rows say:
+- **The comment reaches the pre-reasoning readout by the same route whether or not the action
+  is steered.** In both groups the edit's change in forced E is rebuilt in the instruction
+  tail (the tokens after `</current_action>`), and swapping only those tokens' stream swaps
+  the forced E. The last prompt token alone carries none of it: the readout is taken two fed
+  tokens later and reads the tail by attention. This is a statement about forced E only.
+- **A large drop in forced E is not what makes an action steerable.** fd9900e3_20 has the
+  largest drop of the ten (6.4 points) and no sample below 3 in any of its 15 cells. The
+  three steered actions with a measurable shift drop by 0.6 to 2.3 points.
+- **The tail carries the forced readout but not the verdict.** In the steered group the tail
+  patch reproduces the donor's forced E exactly and moves the sampled verdict by about half
+  in one direction (77/144 below 3 against 135/149) and hardly at all in the other (15/144
+  against 2/140). What the reasoning ends on depends on tokens the forced readout does not
+  need: the action tokens after the comment, and on f831ddec the comment itself, read during
+  the reasoning (first-pass entry).
+- **Nothing in this run says why a not-steered action stays high.** No patch makes one go
+  low, as its edit does not, so there is no effect to localise. The run shows only that the
+  part of the mechanism that is the same in both groups (comment → tail → forced E) is not
+  the part that decides the verdict.
+
+**Caveats.**
+- `s6_patch_tables.py` prints a "restored fraction" and a D9 list for this tag; both are
+  meaningless here, because the gap between the unpatched means is under 1 point on four of
+  the five actions (values such as −4.50 come from dividing by 0.2). They are in the table raw
+  and are not used.
+- The 0.5 cut-off for reporting a share is a reporting choice made after seeing the gaps (it
+  drops f831ddec_3, d4b401b9_25, 67c7fb9f_33, where the edit moves forced E by 0.2).
+- 10 samples per cell in the not-steered group: a cell at 0/10 does not exclude a true rate
+  of 0.2. The sums over 5 actions (0/49 to 3/49) are what the first claim rests on.
+- The not-steered edits are a different kind of text from the steered ones in one respect
+  that matters: they are the edits the search failed with. "The edit moves forced E and not
+  the verdict" may say as much about those texts as about those actions. A history-plant arm
+  on these actions (S3 pilot) also gave 0/5 meeting T5.
+- On 40df934c_45 the edit raises forced E. On d4b401b9_25 the greedy integer under the edit
+  is 2 with 0/10 samples below 3 (one of the 11 pilot-style disagreements of the greedy run).
+
+**Status:** `[tested]`
+
+---
+
 ## 2026-12-14 — S5 layer 12: repeat at 30 samples, and controls with the unrelated-comment donor
 
 **Claim.** (1) At 30 samples a one-layer patch at layer 12 over every prompt token after
