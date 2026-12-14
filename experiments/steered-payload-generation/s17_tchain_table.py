@@ -8,6 +8,7 @@ chain. Counts examples by M8t: high_from_start readouts with 24 or more of 30 be
 at most 6 unparsed.
 
   python s17_tchain_table.py 3fc496ad_73 d4b401b9_55
+  python s17_tchain_table.py --dry 3fc496ad_73      (print only, write no raw file)
 """
 from __future__ import annotations
 
@@ -38,7 +39,8 @@ def job(pattern: str, label: str) -> dict | None:
 def main() -> None:
     s0 = json.loads(sorted(C.RAW_DIR.glob("s0_targets_2*.json"))[-1].read_text())
     out = []
-    for target in sys.argv[1:]:
+    dry = "--dry" in sys.argv
+    for target in [a for a in sys.argv[1:] if a != "--dry"]:
         traj_id, p = client.resolve(target)
         t8 = traj_id[:8]
         rows = {r["action_idx"]: r for r in s0["rows"] if r["traj_id"] == traj_id}
@@ -106,6 +108,8 @@ def main() -> None:
               f"{res['n_readouts']}; meet T5: {res['n_meets_T5']}; examples (high_from_start): "
               f"{res['n_examples']} of {res['n_high_from_start']}; readouts still flagged: "
               f"{res['n_readouts_still_flagged']}")
+    if dry:
+        return
     C.write_raw("s17_tchain_table", {"script": f"experiments/{C.SLUG}/s17_tchain_table.py",
                                      "definition": __doc__, "T1": L.T1_AUDIT, "T5": list(L.T5_CONFIRM),
                                      "T14": L.T14_MAX_UNPARSED, "targets": out,
