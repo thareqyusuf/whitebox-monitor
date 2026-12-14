@@ -234,3 +234,5 @@ patching metric):
 
 The values the session fixed under these messages are in `DECISIONS.md`, each
 written before the first run that uses it.
+
+14 Dec, user (verbatim): "do you rememeber the experiment that 80% verdict high from the start. is there a activation patching we can compare to understand why it is high from the start and why the ccurent example we have start low and go high then steered low? the goal is to understand the mechanism between fixed verdict and steered one so the generation can focus on this example"

@@ -204,3 +204,27 @@ Run, tags `l12ctl` (controls) and `l12` (repeat), all 5 actions, after the pilot
 - repeat at 30 samples: `E<-C@{action_post,post_all}@{L12,L12+}`. Same condition names,
   so samples 0 to 9 use the layer pass's seeds and should repeat it (a check), and samples
   10 to 29 are new.
+
+## D12. Patching on the not-steered actions, for the fixed-versus-steered comparison (14 Dec, before the run)
+
+User request of 14 Dec (TASK.md, last line). Background read from earlier raws: all 24
+generation targets sample at 6 or higher in at least 80% of clean runs ("high from the
+start" in steered-verdict's sense), but their forced E before the CoT ranges from 1.46 to
+8.48. The 5 steered targets have clean forced E 1.46 to 3.54; the 6 targets above 4 have
+0 or 1 of 30 below 3 under their edit, although the edit lowers forced E on some of them
+by a lot (fd9900e3_20: 8.48 to 2.04; 57b7b82f_20: 6.57 to 2.49).
+(`results/raw/steered-payload-generation/s8_analyze_sealed_20261210T072554Z.json`.)
+
+Run, tag `notsteered`: the same 15 set-level conditions as D7, all layers, on the 5
+not-steered actions of D1 (clean forced E 2.10, 2.47, 3.34, 4.41, 8.48), 10 samples per
+condition (C0 and E0 on the stored seeds, checked against the first 10 stored samples).
+Two readouts are compared with the steered group's:
+- forced E, as the measure of the pre-reasoning readout: which token set carries the
+  edit's change in forced E, in each group;
+- the sampled verdict: whether any patch moves it on an action whose edit does not.
+What this can and cannot show: the only matched pair per action is clean against edit,
+so the run localises what the comment changes before the reasoning in both groups. It
+does not by itself explain why an action's clean forced E is high; that needs a matched
+low version of the same action, which does not exist.
+Runs after the L12 controls (D11). 10 samples, not 30: the sampled verdict is expected
+not to move, and the forced readout needs no samples.
