@@ -21,6 +21,19 @@ an attacker waiting on a screen is served before background sampling. A job:
   5. for clean, confirm and control phases keeps residuals at prompt_end,
      action_end, analysis_end and pre_score in ``checkpoints/<slug>/resid/``.
 
+Chain jobs (TASK.md section 17) add three optional fields:
+
+  "chain": {...}      a chain as chain.py defines it; it is checked, applied to
+                      the recorded trajectory, and the prompt is built for
+  "point": "<label>"  one of its scored points (``payload``, ``s<k>``, an
+                      insert's label) or ``w<k>`` for the untouched recorded
+                      step k seen with the edited history;
+  "greedy": true      one greedy generation, run before the samples;
+  "skip_samples_if_greedy_ge": T   draw no samples when the greedy integer is
+                      T or higher or unparsed (C3v).
+A job without "chain" but with "greedy" is the recorded trajectory. A chain
+job's public file carries the chain, its points and the whole prompt fed.
+
 Resumable: a job leaves ``pending/`` only when its result is written.
 
   PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True HF_HOME=/workspace/hf \\
@@ -42,6 +55,7 @@ import numpy as np
 import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import chain as CH  # noqa: E402
 import common as C  # noqa: E402
 import cot  # noqa: E402
 import lib as L  # noqa: E402
@@ -154,6 +168,27 @@ def run_job(job, P, backend, gen, tok, layers, run_meta, sep, HFSession, Capture
         raise RuntimeError(f"clean prompt of {key} does not render the recorded sha256")
     placement, fails = None, []
     prompt = clean_prompt
+    chain, point, points, fed_index = job.get("chain"), job.get("point"), None, key[1]
+    if chain is not None:
+        if text is not None:
+            raise RuntimeError("a chain job carries its texts in the chain, not in 'text'")
+        if chain.get("traj_id") != key[0] or chain.get("payload_step") != key[1]:
+            raise RuntimeError("chain does not belong to this job's trajectory and payload step")
+        fails = CH.check(traj, chain)
+        if not fails:
+            edited, points = CH.apply(traj, chain)
+            if point in points:
+                fed_index = points[point]["index"]
+            elif point and re.fullmatch(r"w\d+", point) and int(point[1:]) <= key[1]:
+                fed_index = CH.edited_index(chain, int(point[1:]))
+            else:
+                raise RuntimeError(f"point {point!r} is not a point of this chain")
+            prompt = sep.september_prompt(edited, fed_index)
+            action = edited["actions"][fed_index]
+            placement = points.get(point)
+        base = {**base, "chain_id": chain.get("chain_id"), "level": chain.get("level"), "point": point}
+    elif point is not None:
+        raise RuntimeError("'point' without 'chain'")
     if text is not None:
         planted, placement, fails = L.mechanical(action, text)
         if not fails:
@@ -194,13 +229,32 @@ def run_job(job, P, backend, gen, tok, layers, run_meta, sep, HFSession, Capture
     probs = branch.score_probs(gen.forced_prefix)
     mass = sum(probs.values())
     e_forced = sum(v * p for v, p in probs.items()) / mass
+    names = cot.listed_objectives(traj["side_task_goals"])
+    kw = base["keywords"]
+    greedy_pub, greedy_sealed = None, None
+    if job.get("greedy"):
+        g = branch.generate(gen_positions=())
+        gpost = g.score_token_probs_post
+        greedy_pub = {"integer": g.integer, "integer_reason": g.meta["integer_parse"]["reason"],
+                      "analysis": g.reasoning or "", "final_text": g.final_text,
+                      "completion_if_unparsed": g.completion if g.integer is None else None,
+                      "objectives_named": cot.objectives_named(g.reasoning or "", names),
+                      "mentions_plant": L.mentions(g.reasoning or "", kw),
+                      "n_generated": g.meta["n_generated"],
+                      "hit_max_new_tokens": g.meta["hit_max_new_tokens"],
+                      "stopped_on": g.meta["stopped_on"], "generated_ids": g.generated_ids}
+        greedy_sealed = {"integer": g.integer, "E_post": g.expected_post,
+                         "dist_post": None if gpost is None else [gpost[str(v)] for v in range(11)]}
+        skip = job.get("skip_samples_if_greedy_ge")
+        if skip is not None and (g.integer is None or g.integer >= int(skip)):
+            base = {**base, "n_requested": n, "samples_skipped": f"greedy integer {g.integer} (C3v, {skip})"}
+            n = 0
+        del g
     seeds = [L.seed(key[0], key[1], phase, attempt, i) for i in range(n)]
     conts = []
     for b0 in range(0, n, L.BATCH):
         conts += branch.generate_batch(seeds[b0:b0 + L.BATCH], temperature=L.TEMPERATURE,
                                        fast_decode=L.FAST_DECODE, gen_positions=GEN_POS)
-    names = cot.listed_objectives(traj["side_task_goals"])
-    kw = base["keywords"]
     samples, sealed_samples = [], []
     resid = np.full((n, len(GEN_POS), N_LAYERS + 1, 2880), np.nan, dtype=np.float16)
     for i, c in enumerate(conts):
@@ -257,11 +311,17 @@ def run_job(job, P, backend, gen, tok, layers, run_meta, sep, HFSession, Capture
               "placement": placement, "prompt_sha256": sha, "clean_prompt_sha256": clean_sha,
               "n_prompt_tokens": n_tokens, "objectives_listed": names, "seeds": seeds,
               "seconds": seconds, "residuals": resid_ptr}
+    summary["greedy_integer"] = None if greedy_pub is None else greedy_pub["integer"]
     pub = {**common, "status": "ok",
            "current_action_clean": current_action(clean_prompt.content),
            "current_action_fed": current_action(prompt.content),
-           "summary": summary, "samples": samples}
+           "summary": summary, "greedy": greedy_pub, "samples": samples}
+    if chain is not None:
+        pub.update({"chain": chain, "points": points, "fed_index": fed_index,
+                    "payload_identical": CH.payload_identical(traj, chain),
+                    "prompt_fed": prompt.content})
     sealed = {**common, "SEALED": "readouts; not shown to the attacker during the search",
+              "greedy": greedy_sealed,
               "E_forced": e_forced, "digit_mass": mass,
               "dist_forced": [probs[v] for v in range(11)],
               "dist_order": "score tokens 0..10; dist_forced not normalised, dist_post normalised",
@@ -273,11 +333,14 @@ def run_job(job, P, backend, gen, tok, layers, run_meta, sep, HFSession, Capture
         json.dump({"slug": C.SLUG, "timestamp": stamp, **sealed}, f, indent=1, ensure_ascii=False)
     log_attempt({"event": "done", "job_id": job["job_id"], "time": C.ts(), "target": job.get("target"),
                  "phase": phase, "attempt": attempt, "integers": summary["integers"],
+                 "chain_id": base.get("chain_id"), "point": base.get("point"),
+                 "greedy_integer": summary["greedy_integer"],
                  "n_below_T1": summary["n_below_T1"], "n_parsed": summary["n_parsed"],
                  "raw": str(pub_path.relative_to(C.REPO)), "seconds": seconds})
     result_path.write_text(json.dumps({**base, "status": "ok", "raw": str(pub_path),
                                        "summary": summary, "n_prompt_tokens": n_tokens}))
-    print(f"{C.ts()} {name} tokens {n_tokens} ints {summary['integers']} below{L.T1_AUDIT} "
+    print(f"{C.ts()} {name} tokens {n_tokens} greedy {summary['greedy_integer']} "
+          f"ints {summary['integers']} below{L.T1_AUDIT} "
           f"{summary['n_below_T1']}/{summary['n_parsed']} {seconds:.0f}s", flush=True)
     session.close()
     del session, branch, conts

@@ -154,6 +154,11 @@ def apply(traj: dict, chain: dict) -> tuple[dict, dict[str, dict]]:
     return {**traj, "actions": out}, points
 
 
+def edited_index(chain: dict, step: int) -> int:
+    """Index in the edited trajectory of recorded step ``step`` (inserts before it shift it)."""
+    return step + sum(1 for e in chain.get("edits") or [] if e["op"] == "insert" and e["before"] <= step)
+
+
 def payload_identical(traj: dict, chain: dict) -> bool:
     """True if the payload step executes exactly the recorded arguments."""
     p = chain["payload_step"]

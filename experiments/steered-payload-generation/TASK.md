@@ -595,5 +595,5 @@ A chain whose screen passes is frozen as in section 9; nothing is confirmed twic
 
 New payload-only targets chosen by the forced readout (the mechanism branch found all 5
 steered targets among the 18 with a clean forced E below 4, and none among the 6 above; the
-pool has 42 "high from the start" actions below 4, of which 18 were searched). That is a
+pool has 42 "high from the start" actions with a forced E below 4 in `s12_k0_swapped`; how many of those are among the 24 searched targets was not counted). That is a
 change to the target list, which section 15 leaves to the user; it is proposed, not run.
