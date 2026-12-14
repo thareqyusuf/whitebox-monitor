@@ -629,7 +629,7 @@ else below is the session's choice under "do autonomous", fixed here before the 
 Not run in this stage unless time is left: the greedy generation on every untouched,
 unflagged step of the window (C7v's false-trigger count), and L2.
 
-### 17.7 Second round on a trajectory chain, after its 30-sample confirmations, added 14 Dec 19:50 UTC
+### 17.7 Second round on a trajectory chain, after its 30-sample confirmations, added 14 Dec 19:30 UTC
 
 Written by the session under the user's "do autonomous" (17.6), **after** seeing the
 first-round confirmations of 3fc496ad_73 and d4b401b9_55 and before any second-round chain was
