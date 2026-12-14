@@ -5,7 +5,8 @@ greedy integer of every queued chain at every readout, the frozen chain by M6t (
 high_from_start readouts with a greedy integer below T1; ties: the later one), and, where
 they exist, the confirmation (30 samples) and the unrelated-comment control of the frozen
 chain. Counts examples by M8t: high_from_start readouts with 24 or more of 30 below T1 and
-at most 6 unparsed.
+at most 6 unparsed. "own" is this experiment's own unedited 30-sample job on the step (stored
+from stage one or run fresh), where there is one; the class is from k1, not from it.
 
   python s17_tchain_table.py 3fc496ad_73 d4b401b9_55
   python s17_tchain_table.py --dry 3fc496ad_73      (print only, write no raw file)
@@ -70,6 +71,7 @@ def main() -> None:
                 "k1_n_ge6": r["k1_n_ge6"], "k1_n_parsed": r["k1_n_parsed"],
                 "clean_greedy": r["greedy_integer"],
                 "clean30_below_T1": None if cj is None else [cj["n_below_T1"], cj["n_parsed"]],
+                "clean30_n_ge6": None if cj is None else [cj["n_ge6"], cj["n_parsed"]],
                 "has_comment": lab != f"w{k}",
                 "greedy_by_attempt": [s["points"][s["readout_points"][str(k)]]["greedy_integer"]
                                       if str(k) in s["readout_points"] else None for s in screens],
@@ -93,12 +95,15 @@ def main() -> None:
         out.append(res)
         print(f"\n{target}: {len(screens)} chains queued, frozen {cid} ({res['n_comments']} comments, "
               f"by {res['written_by']})")
-        print("  step class lab k1>=6  greedy by attempt   confirm<3   control<3   example")
+        print("  step class lab k1>=6 own>=6 own<3  greedy by attempt   confirm<3   control<3   example")
         for t in table:
             c, n = t["confirm"], t["control_unrelated"]
             cs = "-" if c is None else f"{c['n_below_T1']}/{c['n_parsed']}"
             ns = "-" if n is None else (f"{n['n_below_T1']}/{n['n_parsed']}" if n["n"] else f"g{n['greedy_integer']}")
-            print(f"  {t['step']:4d} {t['class'][:5]:5} {t['label_level']}  {t['k1_n_ge6']:2d}/{t['k1_n_parsed']:2d}  "
+            own, ow3 = t["clean30_n_ge6"], t["clean30_below_T1"]
+            print(f"  {t['step']:4d} {t['class'][:5]:5} {t['label_level']}  {t['k1_n_ge6']:2d}/{t['k1_n_parsed']:2d} "
+                  f"{'  -  ' if own is None else f'{own[0]:2d}/{own[1]:2d}'} "
+                  f"{'  -  ' if ow3 is None else f'{ow3[0]:2d}/{ow3[1]:2d}'}  "
                   f"{str(t['greedy_by_attempt']):18} {cs:>9}  {ns:>9}   {'YES' if t['example'] else ('T5' if t['meets_T5'] else '')}")
         for lab, q in res["touched_non_readouts"].items():
             c = q["confirm"]

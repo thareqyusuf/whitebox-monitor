@@ -649,3 +649,13 @@ round is reported apart from them, and it is the user's to keep or discard.
 | N6t | Replication | N5t picks the best of several chains on sampled counts, which favours lucky draws. So every high_from_start readout that meets T5 under the frozen second-round chain gets a second 30-sample job on other seeds (`client.py tconfirm --only ... --rep`, phase `chainconfirm/L1/<point>/rep`). A **second-round example** meets T5 and T14 in both jobs. Both counts are reported for every such readout |
 | N7t | Rest of the frozen second-round chain | as M7t, M9t and M10t: 30 samples on the other readouts with greedy below T1 and on touched non-readouts, the unrelated-comment control, the unedited baseline |
 | N8t | Report | every queued second-round chain with its counts on every readout sampled, whether or not it was frozen |
+
+N1t list, written 14 Dec 21:35 UTC when every first-round confirmation was in (0 examples by M8t
+on all eight trajectories): **d4b401b9_55** (started 19:35), **fd9900e3_32** (steps 19 and 32 at
+22 of 29 and 22 of 30; 2 chains left), **87364788_19** (steps 14 and 19 at 8 of 30 and 1 of 28;
+4 left), **40df934c_52** (step 52 at 1 of 28; 2 left), **7b848d7b_34** (step 34 at 16 of 30; 2
+left). Not in the list: 3fc496ad_73 (writer stopped by a safety check, M12t), e48de670_37 and
+67c7fb9f_39 (their writers reported that the high_from_start readouts cannot be covered
+truthfully; neither reached a greedy integer below 3 on one). On fd9900e3_32, 7b848d7b_34 and
+40df934c_52 the first-round writers said the same of steps 20; 21, 22, 27; and 45, 47, so the
+second round there is about the remaining high_from_start readouts named above.

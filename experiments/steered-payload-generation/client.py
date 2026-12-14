@@ -527,7 +527,7 @@ def cmd_tconfirm(args) -> None:
         _queue({"job_id": uuid.uuid4().hex[:10], "traj_id": traj_id, "action_idx": idx, "phase": phase,
                 "attempt": row["attempt"], "text": None, "n": n, "target": target,
                 "label": args.chain_id, "reason": None, "keywords": kw, "by": args.by,
-                "submitted": C.ts(), "chain": chain, "point": point, **extra}, 1)
+                "submitted": C.ts(), "chain": chain, "point": point, **extra}, 0 if args.only else 1)
 
     for lab in conf:
         job(ch, f"chainconfirm/{ch['level']}/{lab}{suffix}", lab, L.T13_N)
