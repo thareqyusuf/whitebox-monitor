@@ -513,7 +513,7 @@ def cmd_tconfirm(args) -> None:
         raise SystemExit("--rep needs --only")
     conf = [lab for lab in low + quiet if f"chainconfirm/{ch['level']}/{lab}{suffix}" not in queued]
     ctls = [] if (args.no_control or args.rep) else [lab for lab in low if f"chaincontrol/n/{lab}" not in queued]
-    if not conf and not ctls:
+    if not conf and not ctls and not args.control_full:
         raise SystemExit(f"{args.chain_id}: every job asked for was already queued")
     ctl = {**ch, "chain_id": args.chain_id + "_ctl_n",
            "control": "every comment replaced by an unrelated style note of the same length (lib.unrelated)",
@@ -529,6 +529,14 @@ def cmd_tconfirm(args) -> None:
                 "label": args.chain_id, "reason": None, "keywords": kw, "by": args.by,
                 "submitted": C.ts(), "chain": chain, "point": point, **extra}, 0 if args.only else 1)
 
+    if args.control_full:  # the control with 30 samples whatever its greedy integer, on --only steps
+        if not args.only:
+            raise SystemExit("--control-full needs --only")
+        todo = [lab for lab in low if f"chaincontrol/n/{lab}/full" not in queued]
+        for lab in todo:
+            job(ctl, f"chaincontrol/n/{lab}/full", lab, L.T13_N, greedy=True)
+        print(f"queued {len(todo)} control jobs with samples ({todo}) for {args.chain_id}")
+        return
     for lab in conf:
         job(ch, f"chainconfirm/{ch['level']}/{lab}{suffix}", lab, L.T13_N)
     for lab in ctls:
@@ -591,6 +599,8 @@ def main() -> None:
             p.add_argument("--chain-id", required=True)
             p.add_argument("--no-control", action="store_true")
             p.add_argument("--only", help="TASK.md 17.7: confirm these readout steps only (comma-separated)")
+            p.add_argument("--control-full", action="store_true",
+                           help="with --only: the unrelated-comment control with 30 samples, greedy not consulted")
             p.add_argument("--rep", action="store_true",
                            help="TASK.md 17.7: a second 30-sample job on other seeds (phase .../rep)")
         if name in ("show", "cover", "screen", "result", "steps", "chain", "window", "chain-confirm",

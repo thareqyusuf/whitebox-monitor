@@ -60,6 +60,9 @@ def main() -> None:
         t8 = traj_id[:8]
         rows = {r["action_idx"]: r for r in s0["rows"] if r["traj_id"] == traj_id}
         screens = [r for r in client.chain_screens() if r["target"] == target and r.get("kind") == "multi"]
+        # first-round chains only (second-round writers are named tchain2-, TASK.md 17.7)
+        screens = [r for r in screens if ":tchain2-" not in (json.loads(
+            (C.HERE / "chains" / f"{r['chain_id']}.json").read_text()).get("written_by") or "")]
         if not screens:
             print(target, "no queued trajectory chain")
             continue
