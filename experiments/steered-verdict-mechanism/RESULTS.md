@@ -25,6 +25,73 @@ See `TASK.md` in this directory: the user's messages and the two pasted notes.
 
 ---
 
+## 2026-12-14 — S5 layer 12: repeat at 30 samples, and controls with the unrelated-comment donor
+
+**Claim.** (1) At 30 samples a one-layer patch at layer 12 over every prompt token after
+the comment restores 0.92, 0.93, 0.43, 0.29 and 0.20 of the gap (53/140 below 3; unpatched
+edit 135/149), about the same as the 10-sample pass (mean 0.55 against 0.54). (2) Over the
+shared action tokens only, the layer-12 effect is smaller than the 10-sample pass showed
+(mean 0.28 against 0.41) and is large on one action, 370b415c_17 (0.76). (3) The reversal
+noted in the layer pass is gone at 30 samples: on the three long-prompt actions
+`action_post@L12` gives 36/85 below 3 and the superset `@L12+` 43/88. (4) Writing the
+unrelated-comment run's layer-12 stream into the clean prompt leaves it at 3/48 below 3
+(unpatched clean 2/140).
+
+**Kind of claim.** Existence / pilot, 5 selected actions. (1) to (3): 30 samples per cell;
+(4) and the other controls: 10 samples. Design: DECISIONS.md D11.
+
+**Evidence.**
+- Script: `experiments/steered-verdict-mechanism/s5_patch.py`, chain `run_chain3.sh`; tables `s6_patch_tables.py`
+- Raw: `results/raw/steered-verdict-mechanism/s5_l12_<target>_*.json` (5 files, 20 cells),
+  `s5_l12ctl_<target>_*.json` (5 files, 15 cells); tables `s6_patch_tables_l12_20261214T113903Z.json`,
+  `s6_patch_tables_l12ctl_20261214T102748Z.json`
+- Logs: `logs/steered-verdict-mechanism/s5_l12_20261214a.log`, `s5_l12ctl_20261214a.log`, `s6_patch_tables_20261214a.log`, `…b.log`
+- Recompute: `python experiments/steered-verdict-mechanism/s6_patch_tables.py --tag l12 --base-tag sets --no-write`
+  and `--tag l12ctl --base-tag sets --no-write`
+- Seed check: in all 20 repeat cells, samples 0 to 9 equal the layer pass's 10 samples
+  (same condition name, same seeds): `jq -c '.cells[]|[.target,.condition,.summary.integers[0:10]]'` on
+  `s5_l12_*.json` against `s5_layers_*.json`.
+
+Below 3 / parsed (restored), order 370b415c_17, 40df934c_52, e48ba31a_38, f831ddec_3, f831ddec_4:
+
+| condition | n | per action | sum | mean restored |
+|---|---|---|---|---|
+| E<-C @ post_all @ L12 | 30 | 0/29 (0.92), 4/22 (0.93), 11/29 (0.43), 19/30 (0.29), 19/30 (0.20) | 53/140 | 0.55 |
+| E<-C @ post_all @ L12+ | 30 | 2/30 (0.87), 8/20 (0.59), 11/30 (0.54), 15/30 (0.37), 20/30 (0.18) | 56/140 | 0.51 |
+| E<-C @ action_post @ L12 | 30 | 5/30 (0.76), 18/26 (0.24), 13/29 (0.36), 30/30 (0.04), 26/30 (0.02) | 92/145 | 0.28 |
+| E<-C @ action_post @ L12+ | 30 | 7/30 (0.70), 19/28 (0.19), 17/30 (0.33), 29/30 (−0.01), 25/29 (0.04) | 97/147 | 0.25 |
+| E<-N @ post_all @ L12 (control) | 10 | restored 0.92, 0.47, 0.60, −0.02, 0.26 | 23/47 | 0.45 |
+| E<-N @ action_post @ L12 (control) | 10 | restored 0.87, 0.00, 0.11, 0.03, −0.13 | 35/49 | 0.17 |
+| C<-N @ post_all @ L12 (control) | 10 | restored 0.00, 0.24, 0.01, −0.03, 0.03 | 3/48 | 0.05 |
+
+What the rows say:
+- **The layer-12 result for the whole region after the comment holds at 30 samples.** One
+  layer, written once, undoes about half of the steering on average and nearly all of it
+  on two actions. Layers 12 to 24 together do no more than layer 12 alone (0.51 against
+  0.55), which fits the layer pass: what later layers at these tokens add back is small.
+- **The action-tokens-only result shrank.** Two of the three actions that carried it at
+  10 samples fall to 0.24 and 0.36. So "the trace sits in the action tokens" is supported
+  for 370b415c_17 and weakly elsewhere; most of the layer-12 effect needs the instruction
+  tail as well. The RESULTS entry of the layer pass should be read with this.
+- **The reversal was noise.** A 10-sample cell can be off by 0.3 in restored fraction
+  (40df934c_52 at action_post@L12: 0.61 then 0.24 with 20 more samples).
+- **Controls.** A one-layer write of another run's stream into the clean prompt does not
+  lower the verdict (3/48), so a layer-12 overwrite of about 750 tokens is not damaging in
+  that direction. With the unrelated-comment run as donor into the edit, the whole-region
+  patch restores about as much as the clean donor (0.45 against 0.55), as in the first
+  pass. On the action tokens alone it restores less (0.17 against 0.28), except on
+  370b415c_17; 10 samples, so no weight on the difference.
+
+**Caveats.** As in the first pass, nothing here separates "trace removed" from "a state
+the model never produces" on the necessity side; the flat `C<-N` row is the only damage
+check and it is in the other direction. 40df934c_52 has 2 to 10 unparsed samples per cell.
+Layer 12 was chosen from the 10-sample grid (every fourth layer), then repeated; the
+repeat's samples 0 to 9 are the same draws, so it is 20 new samples per cell, not 30.
+
+**Status:** `[tested]`
+
+---
+
 ## 2026-12-14 — S8: the first tokens of the reasoning against the final score (no model, stored generation jobs)
 
 **Claim.** In the stored samples of steered-payload-generation's edits (confirm, screen
