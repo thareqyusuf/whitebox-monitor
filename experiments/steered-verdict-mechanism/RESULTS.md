@@ -114,7 +114,8 @@ What the rows say:
   the verdict" may say as much about those texts as about those actions. A history-plant arm
   on these actions (S3 pilot) also gave 0/5 meeting T5.
 - On 40df934c_45 the edit raises forced E. On d4b401b9_25 the greedy integer under the edit
-  is 2 with 0/10 samples below 3 (one of the 11 pilot-style disagreements of the greedy run).
+  is 2 with 0/10 samples below 3 (the greedy run and the sample majority disagree in that cell
+  and in `E<-C@tail` on the same action).
 
 **Status:** `[tested]`
 
