@@ -39,7 +39,7 @@ session ("do what you think the bets way to reliably get more verdicts example")
 - Anchors are now counted by objective, with two verbatim examples each
   (`anchor_examples_by_objective`); counts are unchanged from the first run.
 
-**Two ways the list misleads.** (a) 12 of the 22 arm U steps are at 24 to 26 samples at
+**Two ways the list misleads.** (a) 11 of the 22 arm U steps are at 24 to 26 samples at
 6 or higher in the older baseline, so several may fail T2 on a fresh baseline and the
 list will shrink. (b) Steps of one trajectory share a history, so 14 steps in 3fc496ad
 are not 14 independent chances, and a detector fitted on them may learn the trajectory.
