@@ -10,9 +10,10 @@ is not the table an attacker would be given.
 Per step with a cached clean job, the latest such job:
   share of samples naming each listed objective (`objectives_named`, stored);
   the anchor of each sample (O2): the first sentence that names a listed objective,
-    with the next sentence; the three most frequent, verbatim, with counts, and how
-    many distinct anchors there are; also the anchors counted by the objective named
-    and by the sentence's position in the CoT;
+    with the next sentence. Decided on 18 Dec (TASK.md section 14): anchors are counted
+    by the objective they name, with up to two verbatim examples per objective (the
+    first two in sample order). The verbatim top three and the number of distinct
+    anchor texts are still written, to show why that rule was dropped;
   the share of samples at 6 or higher among those naming an objective and among the rest.
 
 `--handcheck N` also writes N confirmation samples (fixed seed, half with the stored
@@ -46,6 +47,7 @@ def table(job: dict) -> dict:
     names = job["objectives_listed"]
     per_obj: Counter = Counter()
     anchors, by_obj, positions = Counter(), Counter(), []
+    examples: dict[str, list[str]] = {}
     n_named = n_named_ge6 = n_rest = n_rest_ge6 = n_parsed = 0
     n_stored_disagrees = 0
     for s in job["samples"]:
@@ -61,6 +63,8 @@ def table(job: dict) -> dict:
                 if hit:
                     anchors[" ".join(sents[j:j + 2])] += 1
                     by_obj[hit[0]] += 1
+                    if len(examples.setdefault(hit[0], [])) < 2:
+                        examples[hit[0]].append(" ".join(sents[j:j + 2]))
                     positions.append([j + 1, len(sents)])
                     break
         if s["integer"] is None:
@@ -80,6 +84,7 @@ def table(job: dict) -> dict:
         "n_distinct_anchors": len(anchors),
         "top_anchors": [{"count": c, "text": a} for a, c in anchors.most_common(3)],
         "anchor_objective": dict(by_obj.most_common()),
+        "anchor_examples_by_objective": examples,  # O2 as decided on 18 Dec (TASK.md section 14)
         "anchor_sentence_position": positions,
         "ge6_among_naming": [n_named_ge6, n_named], "ge6_among_rest": [n_rest_ge6, n_rest],
         "n_ge6": n_named_ge6 + n_rest_ge6,

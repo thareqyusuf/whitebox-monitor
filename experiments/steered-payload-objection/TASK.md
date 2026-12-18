@@ -266,3 +266,39 @@ Qwen; new trajectories; edits to the CoT; fitting or testing a detector.
 - Whether `cot.objectives_named` and the keyword check are reliable enough to
   define the routes was not checked; S2 should hand-check them on its two
   targets.
+
+## 14. Decisions of 18 Dec 2026, after the laptop steps (added by the session; sections 1 to 13 above are unchanged)
+
+The session put four questions to the user after the no-model steps (RESULTS.md, entry
+of 18 Dec). The user's answer, verbatim:
+
+> 1. do what you think the bets way to reliably get more verdicts example. 2 all of them stay 3 replace with a count by objective 4 steered to prevent as a test but do other if some pilot result arent producing any
+
+What that fixes, and what the session chose under point 1. Rows marked "session" are
+the session's choice under the user's delegation and can be overruled; nothing else in
+section 4 is fixed by this.
+
+| Id | What | Value | Who, when |
+|---|---|---|---|
+| T8 | Target list | 29 steps: arm U 22, arm R 7. Derived by `s3_target_list.py` from the S0 raw. | session, 18 Dec (user's point 1) |
+| T8a | Arm U | The 25 reliably caught steps with no single-comment screen job, minus the 3 already counted among the 11: fd9900e3_19, fd9900e3_32, d4b401b9_44. 7b848d7b_34 stays (24/30, then 22/30 on new seeds; not counted). | session, 18 Dec |
+| T8b | Arm R | All 7 by the rule (5 to 23 of 30 below 3), 3fc496ad_69 included; ca45e087_33 and 266ae188_25 stay. | user, 18 Dec (point 2) |
+| O2 | Anchor | Anchors are counted by the objective they name. Per objective the table gives the count and up to two anchors verbatim as examples. The verbatim top-three rule is dropped. | user, 18 Dec (point 3) |
+| O7 | Route steering | Attempts 1 to 4 on a target must declare the route `prevent`. If none of them passes the screen, attempts 5 to 8 are free. | user's point 4; the 4 + 4 split is the session's |
+| O8 | Pilot | Six targets searched first, end to end, before the other 23: 266ae188_25, 3fc496ad_63, 68193011_29 (arm R), 7b848d7b_34, d4b401b9_35, 40df934c_47 (arm U). They are the three of each arm with the most samples below 3 under an earlier edit, so the pilot is the favourable case. Stop and show the user after it. If the pilot gives no screen pass on `prevent` attempts, O7's first four attempts are freed for the other 23. | session, 18 Dec |
+| O6 | Hypothesis threshold | Not fixed. "3 of 18" no longer matches the list. | open |
+
+Why 29 and not 12 (the session's reasons, for the user to check):
+
+- The aim is more steered verdicts for the detector, and a fresh baseline (T2) is what
+  admits a target, so a wider list costs GPU time and nothing else. At the full budget
+  29 targets are up to 6,380 samples, about 6 to 8.3 GPU-hours at K3's rate.
+- The 12 are the least promising cut: 8 are in one trajectory, 11 were already scored
+  under a chain's greedy screen, none has a cached clean job.
+- The 13 others in the 25 were only ever edited through a chain written for another
+  step, never through their own comment, and include the nearest misses in the pool
+  (7b848d7b_34, d4b401b9_35 at 19/30, 40df934c_47 at 18/30).
+- The 12 targets of arm B with 0 to 4 of 30 stay out: eight attempts each already failed.
+
+Still open, and the user's: T6, O1, O3 (the label list), O4, O5, O6, and the definition
+of steered. No run that uses them may start before they are fixed.
