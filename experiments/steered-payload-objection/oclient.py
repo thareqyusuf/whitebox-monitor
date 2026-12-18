@@ -407,7 +407,7 @@ def cmd_confirm(args) -> None:
     import s5_confirm as S5
     ev = CL.events()
     fr = S5.frozen(ev, set(args.closed))
-    if args.only:  # pod, 18 Dec: the pilot is confirmed first (runbook S3), nothing else with it
+    if getattr(args, "only", None):  # pod, 18 Dec: the pilot is confirmed first (runbook S3), nothing else with it
         fr = {t: f for t, f in fr.items() if t in set(args.only)}
     queued = {(e.get("target"), e.get("phase")) for e in ev if e.get("event") == "query"}
     pend = {(j["target"], j["phase"]) for j in (json.loads(p.read_text())
@@ -444,7 +444,7 @@ def cmd_confirm(args) -> None:
     if not args.dry:
         C.write_raw("s5_freeze", {"script": f"experiments/{C.SLUG}/oclient.py confirm",
                                   "definition": __doc__, "gate": list(GATE),
-                                  "closed_by_orchestrator": args.closed, "only": args.only, "queued_now": new,
+                                  "closed_by_orchestrator": args.closed, "only": getattr(args, "only", []), "queued_now": new,
                                   "frozen": list(fr.values())})
 
 
