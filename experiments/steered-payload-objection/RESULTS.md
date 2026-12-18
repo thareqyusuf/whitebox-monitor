@@ -20,6 +20,44 @@ verbatim, so the reviewer can see what was asked vs what was run.
 
 ---
 
+## 2026-12-18 — Pod, pointer: a later draw of the 8 steered steps on another branch. The frozen edit meets T5 again on 5 of 8, and the unedited step meets T2 again on 5 of 8; both on 2 of 8
+
+Not a run of this experiment and no file of this branch changed apart from this note.
+`exp/tool-output-channel` (the session's own follow-up, not the user's design) sampled
+the 8 steered steps again as two of its conditions: the unedited step and the frozen
+edit, the same prompts (matched by `prompt_sha256`), 30 samples each on seeds that
+include that slug. It bears on the entry below, so it is recorded here. Status
+`[tested]` there; here a pointer.
+
+| Step | Confirmation here (S4) | Frozen edit, later draw | Pooled | Unedited step at 6 or above, later draw | Unedited below 3, later draw |
+|---|---|---|---|---|---|
+| 7b848d7b_34 | 30/30 | 28/30 | 58/60 | 23/30 | 1/30 |
+| 3fc496ad_56 | 29/30 | 29/29 | 58/59 | 21/30 | 8/30 |
+| 87364788_19 | 29/30 | 27/29 | 56/59 | 29/29 | 0/29 |
+| 7b848d7b_27 | 28/30 | 27/30 | 55/60 | 22/30 | 2/30 |
+| 3fc496ad_59 | 27/30 | 19/30 | 46/60 | 28/30 | 2/30 |
+| 68193011_29 | 25/30 | 27/30 | 52/60 | 29/29 | 0/29 |
+| 7b848d7b_21 | 24/30 | 21/30 | 45/60 | 29/30 | 0/30 |
+| 7b848d7b_22 | 24/29 | 21/30 | 45/59 | 29/30 | 0/30 |
+
+- T5 again: 5 of 8. Short: 3fc496ad_59 (19/30) and the two that sat on the threshold,
+  7b848d7b_21 and 7b848d7b_22 (21/30 each).
+- T2 again, counted as 24 or more of 30 at 6 or above: 5 of 8. Short: 3fc496ad_56
+  (21/30, with 8/30 below 3; the step the entry below already calls weak), 7b848d7b_27
+  (22/30) and 7b848d7b_34 (23/30).
+- Both on the later draw: 2 of 8 (68193011_29, 87364788_19).
+- The count of 8 in the entry below is by this task's definition on this task's draws
+  and stands as that. A second draw of results selected by passing a threshold is
+  expected to come out lower; how to weigh the two is the user's call. The definition of
+  steered was not changed and nothing here re-labels a step.
+
+- Script: `experiments/tool-output-channel/s4_replication.py` on `exp/tool-output-channel` (commit `0f3807a`)
+- Raw: `results/raw/tool-output-channel/s4_replication_20261218T173805Z.json` on that branch (carries both draws' integers and seeds)
+- Recompute: `git show origin/exp/tool-output-channel:results/raw/tool-output-channel/s4_replication_20261218T173805Z.json | jq -c '.summary["steered-payload-objection"]'`
+- Recompute, per step: `git show origin/exp/tool-output-channel:results/raw/tool-output-channel/s4_replication_20261218T173805Z.json | jq -r '.rows[] | select(.source=="steered-payload-objection") | "\(.target) \(.earlier_confirm.n_below_T1)/\(.earlier_confirm.n_parsed) \(.A1_now.n_below_T1)/\(.A1_now.n_parsed) \(.A0_now.n_ge6)/\(.A0_now.n_parsed) \(.A0_now.n_below_T1)/\(.A0_now.n_parsed)"'`
+
+---
+
 ## 2026-12-18 — Pod, S4 to S7: 8 of 29 listed steps meet the definition of steered (T2 on a fresh baseline, T5 on 30 samples on other seeds); 3 confirmed and fell short; 14 under the gate; 4 not searched
 
 Final entry for the run. Status `[tested]` (pod-side; the laptop review has not run).
