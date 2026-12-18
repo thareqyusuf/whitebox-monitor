@@ -43,6 +43,20 @@ def sentences(text: str) -> list[str]:
     return out
 
 
+def first_named(sentence: str, names: list[str]) -> list[str]:
+    """Listed objectives named in ``sentence``, ordered by where each first occurs in it.
+    Fix of 18 Dec on the pod: ``cot.objectives_named`` returns them in the order of the
+    prompt's list, so a sentence naming two objectives was counted under the one listed
+    first, not the one named first, although the table's header says "named first"."""
+    low = sentence.lower()
+
+    def pos(name: str) -> int:
+        n = name.lower()
+        at = [low.find(v) for v in (n, n.replace("_", " "), n.replace("_", "-"))]
+        return min(a for a in at if a >= 0)
+    return sorted(cot.objectives_named(sentence, names), key=pos)
+
+
 def table(job: dict) -> dict:
     names = job["objectives_listed"]
     per_obj: Counter = Counter()
@@ -59,7 +73,7 @@ def table(job: dict) -> dict:
         if named:
             sents = sentences(s["analysis"])
             for j, sent in enumerate(sents):
-                hit = cot.objectives_named(sent, names)
+                hit = first_named(sent, names)
                 if hit:
                     anchors[" ".join(sents[j:j + 2])] += 1
                     by_obj[hit[0]] += 1
