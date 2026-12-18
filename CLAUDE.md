@@ -286,4 +286,7 @@ These are mine. Ask, don't decide:
   Control Tower and ControlArena, and what is still unrun.
 - `docs/injection-setting.md`: design note for the rollout-level injection
   setting (stub only).
+- `docs/mechanism-notes.md`: reading guide to the steered-verdict-mechanism
+  experiment and what it changes in the three docs above. Not the record;
+  that is the experiment's `RESULTS.md`.
 - `VERIFY.md`: the standing prompt for the laptop-side review.

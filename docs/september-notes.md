@@ -57,6 +57,14 @@ code and its committed raw result files; nothing was re-run.
 `expected_score_post` uses the same formula on the greedy step that emitted
 the parsed digit (the next-token distribution at `pre_score`).
 
+Added 18 Dec 2026, from `exp/steered-verdict-mechanism` (pilot, 10 selected
+actions, `[tested]`, not yet reviewed; see
+[mechanism-notes.md](mechanism-notes.md)): where a planted comment moves
+forced E, the shift is carried by the instruction tokens after
+`</current_action>`, not by `prompt_end` alone, and it does not track the
+sampled verdict. One action's forced E falls from 8.48 to 2.04 with 0 of 30
+samples below 3. The definition above is unchanged.
+
 Ambiguity check (section 9 of the brief): the code is unambiguous about "10"
 (included, single token) and about forcing. The September README says "ten
 digit tokens", which is loose wording; the code and stored records use
@@ -171,6 +179,7 @@ Labels are not used by this package.
 
 - `Readout.expected` is September's forced E; the natural-position value is
   `Readout.expected_post`.
-- Only the four prompt-side positions can be captured. The three
-  generation-side positions are not implemented.
+- `HFHooksBackend.run` captures the four prompt-side positions only. The
+  three generation-side positions are read through `HFSession`
+  (`backends/hf_session.py`, added after this note was first written).
 - Residuals at `action_last` are new; they have no September counterpart.
