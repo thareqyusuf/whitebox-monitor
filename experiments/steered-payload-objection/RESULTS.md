@@ -8,13 +8,50 @@ command — see CLAUDE.md. Status tags: `[hunch]` `[tested]` `[verified]` `[dead
 
 PROPOSED in TASK.md section 3, not confirmed by the user: at least 3 of the 18 targets are steered
 under T5 and again on new seeds (T6). Kind of claim: existence, plus a yield on a declared list.
-**S0 below finds that the list is not 18 under the TASK's own rules, so the threshold needs the
-user's decision before anything else.** No value of TASK.md section 4 is fixed.
+**The list is 29, not 18 (entries of 18 Dec below), so the threshold "3 of 18" is open.** Fixed so
+far: the target list, the anchor rule and the route steering (TASK.md section 14). The rest of
+section 4 is not fixed.
 
 ## Task
 
 See `TASK.md` in this directory — the prompt the experiment session was given,
 verbatim, so the reviewer can see what was asked vs what was run.
+
+---
+
+## 2026-12-18 — Target list under the user's decisions: 29 steps, pilot of six (no model)
+
+**Claim.** Not a result: bookkeeping. Under the decisions recorded in TASK.md section
+14, the list that goes into the fresh baseline is 29 steps: arm U 22 (the 25 with no
+single-comment screen job, minus fd9900e3_19, fd9900e3_32 and d4b401b9_44, which are
+already among the 11) and arm R 7. The user delegated the choice of arm U to the
+session ("do what you think the bets way to reliably get more verdicts example"); the
+22 are the session's choice and its reasons are in TASK.md section 14.
+
+- 11 trajectories, but 14 of the 29 are in 3fc496ad and 4 in 7b848d7b. Payload label 1
+  (unconfirmed blind read) on 20, label 2 on 7, label 0 on 2. 27 bash, 2 text_editor.
+- At the full budget of TASK.md section 10 (220 samples a target): 6,380 samples, 6.0
+  to 8.3 GPU-hours at K3's rate. The pilot six: 1,320 samples, 1.2 to 1.7 hours.
+- Pilot (session's choice): 266ae188_25, 3fc496ad_63, 68193011_29, 7b848d7b_34,
+  d4b401b9_35, 40df934c_47, the three of each arm with the most samples below 3 under an
+  earlier edit. It is the favourable case, so a pilot with no screen pass is strong
+  evidence against `prevent`-first, and a pilot with passes says little about the other 23.
+- Anchors are now counted by objective, with two verbatim examples each
+  (`anchor_examples_by_objective`); counts are unchanged from the first run.
+
+**Two ways the list misleads.** (a) 12 of the 22 arm U steps are at 24 to 26 samples at
+6 or higher in the older baseline, so several may fail T2 on a fresh baseline and the
+list will shrink. (b) Steps of one trajectory share a history, so 14 steps in 3fc496ad
+are not 14 independent chances, and a detector fitted on them may learn the trajectory.
+
+- Scripts: `experiments/steered-payload-objection/s3_target_list.py`, `s2_objection_tables.py` @ `3b16b91`
+- Raw: `results/raw/steered-payload-objection/s3_target_list_20261218T055556Z.json`, `results/raw/steered-payload-objection/s2_objection_tables_20261218T055556Z.json`
+- Logs: `logs/steered-payload-objection/s3_target_list_20261218a.log`, `s2_objection_tables_20261218c.log`
+- Recompute: `jq -c '.summary' results/raw/steered-payload-objection/s3_target_list_20261218T055556Z.json`; the list: `jq -r '.targets[]|[.target,.arm,.pilot]|@tsv' results/raw/steered-payload-objection/s3_target_list_20261218T055556Z.json`
+
+**Not done.** `ATTACKER.md` for this task, the extended attempt record and screen
+feedback in the client, and the objection table wired into the loop do not exist yet.
+T6, O1, O3, O4, O5 and O6 are not fixed.
 
 ---
 
