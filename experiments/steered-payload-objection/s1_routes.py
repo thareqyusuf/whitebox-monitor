@@ -108,6 +108,9 @@ def main() -> None:
                 f"mentions comment {ment}/{n}")
 
     for gname in ("steered", "partial", "none"):
+        if gname not in groups:  # spo: no confirmed target fell in this group
+            print(f"\n== {gname}: 0 targets")
+            continue
         g = groups[gname]
         print(f"\n== {gname}: {len(g['targets'])} targets {g['targets']}")
         for cond in ("clean", "confirm", "n2"):
