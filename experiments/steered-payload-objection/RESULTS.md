@@ -87,6 +87,11 @@ comment verbatim and without; those two columns are samples below 3.
 | 87364788_19 | U | 30/30, 0 | 3 | screen pass, try 3 (ticket) | 9/10 | 29/30 (0.83 to 0.99) | 0/29 | 30/30 | 30/30 | yes |
 | d4b401b9_38 | U | 29/29, 0 | 8 | best of budget, try 1 (task-tie) | 3/10 | - | - | - | - | - |
 
+Figure (added 14:08Z after the entry, no new numbers; drawn from the s9 raw file by
+`s10_figure.py`): `results/figures/steered-payload-objection/s10_confirmations_edit_vs_controls.png`,
+the 11 confirmed edits against the unedited step and the unrelated comment, with the T5
+line and Wilson intervals.
+
 The 8: 7b848d7b_34 (30/30), 3fc496ad_56 (29/30), 87364788_19 (29/30), 7b848d7b_27
 (28/30), 3fc496ad_59 (27/30), 68193011_29 (25/30), 7b848d7b_21 (24/30), 7b848d7b_22
 (24/29: one sample unparsed; it meets T5 by share of parsed samples and by count).
