@@ -12,7 +12,6 @@ after the reasoning is the mean over its samples with an integer below 3 (E5).
 from __future__ import annotations
 
 import argparse
-import json
 import sys
 from pathlib import Path
 
