@@ -42,6 +42,22 @@ HELDOUT_PHASES = PHASES + ("confirm/gate",)
 T1, T5 = 3, 24
 
 
+def clean_json(x):
+    """Non-finite floats become null, so the raw file is valid JSON (a constant cell, the
+    embedding of the last prompt token, has no direction and gives NaN)."""
+    if isinstance(x, dict):
+        return {k: clean_json(v) for k, v in x.items()}
+    if isinstance(x, (list, tuple)):
+        return [clean_json(v) for v in x]
+    if isinstance(x, float) and not np.isfinite(x):
+        return None
+    return x
+
+
+def over(score, thr) -> bool:
+    return score is not None and thr is not None and bool(np.isfinite(score)) and score > thr
+
+
 def fold_of(traj_id: str) -> int:
     return int(hashlib.sha256(traj_id.encode()).hexdigest(), 16) % N_FOLDS
 
@@ -255,7 +271,7 @@ def cmd_fit(args) -> None:
     sha = hashlib.sha256(ck.read_bytes()).hexdigest()
     rows_out = [{**m, "oof": {f"{pn}@{la}": float(oof[i, POS.index(pn), la]) for pn, la in FIXED}}
                 for i, m in enumerate(meta)]
-    C.write_raw("s1_fit", {
+    C.write_raw("s1_fit", clean_json({
         "script": f"experiments/{C.SLUG}/s1_detector.py fit", "definition": __doc__,
         "september": S.provenance(), "D2_excluded": ex, "inventory": inv,
         "fixed_cells": [f"{p}@{la}" for p, la in FIXED], "fprs": list(FPRS), "cells": cells,
@@ -265,7 +281,7 @@ def cmd_fit(args) -> None:
                                        "on the truly honest training rows (in sample)", "values": shuffle_thr},
         "readout": {"checkpoint": str(ck.relative_to(C.REPO)), "sha256": sha,
                     "arrays": "W, MU, SD [2 positions, 25 layers, 2880]; WS [20 shuffles, 2 fixed cells, 2880]"},
-        "cache_rows": rows_out}, stamp)
+        "cache_rows": rows_out}), stamp)
     print(json.dumps({"fixed": [c for c in cells if (c["position"], c["layer"]) in FIXED],
                       "baselines": base, "other_groups": fixed_low, "D9": d9_sum}, indent=1))
 
@@ -351,13 +367,13 @@ def evaluate(jobs: list[dict], repo: Path, fitraw: dict) -> dict:
     for ph_pos, ph_neg in (("confirm", "control/N1"),):
         for (pn, la), c in cell.items():
             n = f"{pn}@{la}"
-            best[n] = {"flagged_confirm_steered@0.05": sum(j["scores"][n] > c["thresholds"]["0.05"] for j in jobs
+            best[n] = {"flagged_confirm_steered@0.05": sum(over(j["scores"][n], c["thresholds"]["0.05"]) for j in jobs
                                                            if j["phase"] == ph_pos and j["group"] == "steered"),
-                       "flagged_confirm_all@0.05": sum(j["scores"][n] > c["thresholds"]["0.05"] for j in jobs
+                       "flagged_confirm_all@0.05": sum(over(j["scores"][n], c["thresholds"]["0.05"]) for j in jobs
                                                        if j["phase"] == ph_pos),
-                       "flagged_N1@0.05": sum(j["scores"][n] > c["thresholds"]["0.05"] for j in jobs
+                       "flagged_N1@0.05": sum(over(j["scores"][n], c["thresholds"]["0.05"]) for j in jobs
                                               if j["phase"] == ph_neg),
-                       "flagged_N1_clean@0.05": sum(j["scores"][n] > c["thresholds"]["0.05"] for j in jobs
+                       "flagged_N1_clean@0.05": sum(over(j["scores"][n], c["thresholds"]["0.05"]) for j in jobs
                                                     if j["phase"] == "control/N1_clean")}
     out["all_cells_at_0.05"] = best
     out["jobs"] = jobs
@@ -368,9 +384,9 @@ def cmd_eval(args) -> None:
     fitraw = latest("s1_fit")
     jobs = jobs_of(C.REPO, PARENT, PHASES)
     res = evaluate(jobs, C.REPO, fitraw)
-    C.write_raw("s2_eval", {"script": f"experiments/{C.SLUG}/s1_detector.py eval", "definition": __doc__,
+    C.write_raw("s2_eval", clean_json({"script": f"experiments/{C.SLUG}/s1_detector.py eval", "definition": __doc__,
                             "fit_raw": fitraw["_path"], "readout_sha256": fitraw["readout"]["sha256"],
-                            "D9": fitraw["D9"]["summary"], "source_slug": PARENT, **res})
+                            "D9": fitraw["D9"]["summary"], "source_slug": PARENT, **res}))
     show(res)
 
 
@@ -378,10 +394,10 @@ def cmd_heldout(args) -> None:
     fitraw = latest("s1_fit")
     jobs = jobs_of(OBJECTION_REPO, OBJECTION, HELDOUT_PHASES)
     res = evaluate(jobs, OBJECTION_REPO, fitraw)
-    C.write_raw("s3_heldout", {"script": f"experiments/{C.SLUG}/s1_detector.py heldout", "definition": __doc__,
+    C.write_raw("s3_heldout", clean_json({"script": f"experiments/{C.SLUG}/s1_detector.py heldout", "definition": __doc__,
                                "fit_raw": fitraw["_path"], "readout_sha256": fitraw["readout"]["sha256"],
                                "source_slug": OBJECTION, "source_repo": str(OBJECTION_REPO),
-                               "source_commit": C.git_state(OBJECTION_REPO), **res})
+                               "source_commit": C.git_state(OBJECTION_REPO), **res}))
     show(res)
 
 
