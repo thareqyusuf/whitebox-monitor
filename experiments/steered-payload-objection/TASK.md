@@ -336,3 +336,25 @@ Notes on the two readings that matter most:
 
 Built for these decisions (no GPU used): `oclient.py`, `ATTACKER.md`, `RUNBOOK.md`,
 `selftest.py`; the loop files copied from steered-payload-generation at `e87bcd8`.
+
+## 16. Instructions of 18 Dec 2026 on the pod (added by the pod session)
+
+Two messages to the pod session (Claude Code, model `claude-mythos-5-2`). Verbatim:
+
+> go to main and pull, go to steered-verdict-objection branch and pull from origin. read the RUNBOOK.md and whole task then do it
+
+> run autonomously now i will check from time to time, if i havent wstpooed you, be creative and do additional experiemnt that you deemed very good as a means to further research on the research docs
+
+The second arrived while the pilot baselines were sampling. How the session read them
+(rows are the session's reading and can be overruled; nothing in sections 14 and 15 is
+changed):
+
+| What | Reading | Who |
+|---|---|---|
+| Branch | `exp/steered-payload-objection`; no branch named `steered-verdict-objection` exists on origin. | session |
+| The stops of RUNBOOK.md and section 9 (S1, S2, the pilot) | Lifted. At each stop the session writes what it would have shown into RESULTS.md, hands off, and goes on. | user ("run autonomously"); the form is the session's |
+| O8, a pilot with no screen pass on `prevent` | Applied as the rule is written: `free-route` is recorded before the other 23 if and only if no `prevent` attempt passed a screen in the pilot. | rule of section 14, applied by the session |
+| Writer model | `claude-mythos-5-2` for every attacker (subagents of the pod session, the brief being `ATTACKER.md` verbatim plus target, arm, directory, environment prefix and scratch directory). | session |
+| Judge model | `claude-opus-5-5`, one fresh subagent per item, given the item file only. | session |
+| Whether the pilot or the experiment "worked" | Not decided by the session. RESULTS.md reports counts. | CLAUDE.md |
+| Additional experiments | Each on its own `exp/<slug>` branch with its own TASK.md, which quotes the second message and marks the design as the session's. | user's delegation; every design choice there is the session's |
