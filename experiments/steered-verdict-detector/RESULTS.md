@@ -201,7 +201,15 @@ does not bound that. (b) The forced-E numbers compare a cache written on another
 of the same step moved between cache and pod in steered-verdict's S0a. The paired
 comparison in point 6 is pod against pod and does not have this problem.
 
-**Not done.** The figure of TASK.md section 5 was not drawn. S3 (the held-out jobs of
+**Figure (added 2026-12-18 09:55Z, no new numbers).**
+`results/figures/steered-verdict-detector/s4_readout_vs_forcedE_by_group.png`, drawn by
+`s4_figure.py` from `s2_eval_20261218T081647Z.json`: one dot per job by group, the
+readout at the fixed cell on the left and forced E on the right, with the 5% and 1%
+honest thresholds. Its printed counts over the 5% line are those of points 1 and 5
+above (`/workspace/venv-wbm/bin/python experiments/steered-verdict-detector/s4_figure.py`).
+The dots are jittered vertically for legibility only.
+
+**Not done.** S3 (the held-out jobs of
 steered-payload-objection) waits for its confirmations; the readout is frozen
 (`readout.sha256` in the fit raw file) and will be applied as it is, though point 1 says
 what to expect. The first fit raw file (`s1_fit_20261218T081104Z.json`) holds NaN for
