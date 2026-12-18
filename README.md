@@ -342,7 +342,8 @@ src/whitebox_monitor/
   adapters/    ControlArena monitor; injection-setting stub
   cli.py       wbm
   september_validate.py
-docs/          september-notes, backend-notes, injection-setting
+docs/          september-notes, backend-notes, injection-setting,
+               mechanism-notes
 examples/      cpu_quickstart, make_prompts, control_arena_post_hoc, control_arena_live
 scripts/       pod_setup.sh
 tests/

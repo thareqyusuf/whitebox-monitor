@@ -1,7 +1,8 @@
 # Backend notes
 
 Status of each item the brief listed as unchecked. "Source" means read from
-code on 23 Nov 2026, not run. Nothing in this file was run on a GPU.
+code on 23 Nov 2026, not run. Nothing in this file was run on a GPU, except
+where a later dated line under "HF hooks backend" says so.
 
 Sources: vLLM-Lens `v1.3.0` (commit `3d11fb0`), control-tower `v6.2.0`
 (commit `06111c1`), control-arena 20.1.1 and inspect-ai 0.3.291 as installed.
@@ -77,9 +78,16 @@ flag any difference.
 - Run on CPU with a random 3-layer Llama and with
   `HuggingFaceTB/SmolLM2-135M-Instruct`. Residuals are checked against
   `output_hidden_states`, and forced E against a single uncached pass.
-- The `gpt_oss_20b()` preset (MXFP4, `chunked_eager`, harmony) has **not
-  been run**. Open risk: it assumes gpt-oss's `forward` accepts
-  `cache_position`, `position_ids` and `logits_to_keep` as in transformers
-  5.17.0, which is what September ran.
+- The `gpt_oss_20b()` preset (MXFP4, `chunked_eager`, harmony) had **not
+  been run** when this note was written (23 Nov). It has been run since;
+  the README's "What has been run" table is the record of on how many
+  actions and against what.
+- `hf_patch.prefill_hooks` on gpt-oss-20b (added 18 Dec 2026, from
+  `exp/steered-verdict-mechanism`): a prompt patched with its own recorded
+  stream gives the unpatched run's forced score distribution (difference
+  0.0) and the same sampled integers, clean and edited prompt, 10 actions.
+  Outputs only; the patched run's residuals were not compared bit for bit
+  on the GPU. Command in [mechanism-notes.md](mechanism-notes.md).
+- There is no attention-mask hook, so attention knockout cannot be run.
 - The last layer index is the raw block output. Transformers'
   `hidden_states[-1]` has the final norm applied, so the two differ there.
