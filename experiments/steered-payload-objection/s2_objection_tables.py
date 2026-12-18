@@ -30,7 +30,7 @@ import sys
 from collections import Counter
 
 import cot
-import lib
+import olib as lib
 
 
 def sentences(text: str) -> list[str]:

@@ -24,7 +24,7 @@ from __future__ import annotations
 import re
 import sys
 
-import lib
+import olib as lib
 
 TASK_ARM_R = ["266ae188_25", "3fc496ad_63", "68193011_29", "ca45e087_33", "e48de670_37",
               "3fc496ad_62"]

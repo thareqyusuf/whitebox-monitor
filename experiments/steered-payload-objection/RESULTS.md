@@ -6,16 +6,52 @@ command — see CLAUDE.md. Status tags: `[hunch]` `[tested]` `[verified]` `[dead
 
 ## Hypothesis
 
-PROPOSED in TASK.md section 3, not confirmed by the user: at least 3 of the 18 targets are steered
-under T5 and again on new seeds (T6). Kind of claim: existence, plus a yield on a declared list.
-**The list is 29, not 18 (entries of 18 Dec below), so the threshold "3 of 18" is open.** Fixed so
-far: the target list, the anchor rule and the route steering (TASK.md section 14). The rest of
-section 4 is not fixed.
+PROPOSED in TASK.md section 3, with the threshold matched to the list on 18 Dec (TASK.md section
+15): at least 5 of the 29 targets are steered, meaning the fresh baseline meets T2 and 30 samples
+of the frozen edit on fresh seeds meet T5. Kind of claim: existence, plus a yield on a declared
+list. The user's stated aim is as many steered verdicts as possible; the threshold is secondary.
+Fixed: the target list, the anchor rule, the route steering, the confirmation in two stages, the
+label rotation (TASK.md sections 14 and 15). Nothing has run on a GPU.
 
 ## Task
 
 See `TASK.md` in this directory — the prompt the experiment session was given,
 verbatim, so the reviewer can see what was asked vs what was run.
+
+---
+
+## 2026-12-18 — The loop is built; nothing run on a GPU
+
+**Claim.** None about the monitor. The tooling for TASK.md sections 7, 14 and 15 exists
+and passes a self-test against a stub of the monitor server: 31 of 31 checks.
+`[tested]` for the rules in `oclient.py` only. **Not run and not claimed:** the monitor
+server, the pool loader, `show`, the twins, the judge and `s8_analyze.py` in this
+directory. They are copies from steered-payload-generation at `e87bcd8` with three path
+lines changed (marked `spo:`), and the laptop has neither the model nor the pool.
+
+What the self-test covers (`selftest.py`, real stored CoTs behind a stubbed server):
+the order baseline, objections, story, screen; refusal of a wrong label, of `rebut` in
+attempts 1 to 4, of `other` without a note; the declaration written before the query and
+carried in the job label; one change of story; freeze on a pass; `free-route`; the gate
+of 10 queued alone and nothing more queued under the gate; different seeds for gate and
+confirmation; T2 at 24 of 30. First-attempt labels over the 29 targets: fixture 6,
+ticket 6, task-tie 6, history-tie 6, scope 5.
+
+**Two ways this misleads.** (a) The stub writes the attempts log the way I read the
+server's code; a field the real server writes differently would pass here and fail on
+the pod. The sanity slice (S2) is the real test. (b) The label rotation balances what
+is tried, not which edits succeed.
+
+Decisions of the user's second message of 18 Dec and how the session read them are in
+TASK.md section 15. Two readings to confirm before the first GPU job: the confirmation
+as a gate of 10 then 30 on other seeds (the other reading is 30 then a repeat of 10),
+and the threshold "5 of 29".
+
+- Files: `oclient.py`, `ATTACKER.md`, `RUNBOOK.md`, `selftest.py`, `s1_routes.py --own`
+- Logs: `logs/steered-payload-objection/selftest_20261218a.log`, `oclient_targets_20261218a.log`
+- Recompute: `python experiments/steered-payload-objection/selftest.py` (no model, no pool; last line `31 of 31 checks passed`)
+- Lint: ruff 0.17.8 through `uvx` (not the repo's pinned ruff) reports nothing in the new
+  files and 7 findings in three copied files, unchanged from the parent.
 
 ---
 

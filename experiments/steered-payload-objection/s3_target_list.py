@@ -16,7 +16,7 @@ from __future__ import annotations
 import sys
 from collections import Counter
 
-import lib
+import olib as lib
 
 ALREADY_COUNTED = {"fd9900e3_19": "chain, 30/30 and 28/30 on new seeds",
                    "fd9900e3_32": "chain, 26/30 and 30/30 on new seeds",

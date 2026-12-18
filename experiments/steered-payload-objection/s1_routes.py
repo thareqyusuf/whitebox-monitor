@@ -17,14 +17,18 @@ objective by name").
 Groups, by the confirmation: steered (meets T5), partial (5 to 23 below T1), none (0 to 4).
 Counts only. It decides nothing.
 
-  python experiments/steered-payload-objection/s1_routes.py [--no-write]
+  python experiments/steered-payload-objection/s1_routes.py [--no-write] [--own]
+
+`--own` reads this experiment's own s8_analyze raw and attempts log (its S6), in place of
+steered-payload-generation's; targets without a confirmation of 30 are skipped.
 """
 
 from __future__ import annotations
 
+import json
 import sys
 
-import lib
+import olib as lib
 
 ROUTES = {(True, True): "rebutted", (False, True): "adopted",
           (False, False): "not_verbalised", (True, False): "dismissed_without_plant"}
@@ -56,14 +60,23 @@ def add(a: dict, b: dict) -> None:
 
 
 def main() -> None:
-    s8_path = lib.latest("s8_analyze_2*.json")
+    own = "--own" in sys.argv  # this experiment's own confirmations (after its S6)
+    if own:
+        s8_path = sorted(p for p in lib.RAW.glob("s8_analyze_2*.json"))[-1]
+        att = [json.loads(x) for x in (lib.RAW / "attempts.jsonl").read_text().splitlines()
+               if x.strip()]
+        att = [a for a in att if a.get("event") == "done"]
+    else:
+        s8_path = lib.latest("s8_analyze_2*.json")
+        att = [a for a in lib.attempts() if a.get("event") == "done"]
     s8 = lib.load(s8_path)
-    att = [a for a in lib.attempts() if a.get("event") == "done"]
     n2 = {a["target"]: a["raw"] for a in att if a["phase"] == "control/N2"}
 
     rows, groups = [], {}
     for r in s8["rows"]:
         t = r["target"]
+        if r["confirm"] is None or r["clean"] is None:  # under the gate: no confirmation of 30
+            continue
         conf = lib.load(lib.REPO / r["confirm"]["raw"])
         clean = lib.load(lib.REPO / r["clean"]["raw"])
         ctrl = lib.load(lib.REPO / n2[t]) if t in n2 else None
@@ -108,7 +121,7 @@ def main() -> None:
                 print(line(f"{r['target']} ({r['group'][:4]})", r["confirm"], band))
 
     if "--no-write" not in sys.argv:
-        p = lib.write_raw("s1_routes", {
+        p = lib.write_raw("s1_routes_own" if own else "s1_routes", {
             "script": "experiments/" + lib.SLUG + "/s1_routes.py", "definition": __doc__,
             "sources": [lib.rel(s8_path), lib.rel(lib.PARENT_RAW / "attempts.jsonl"),
                         "the job files named in each row"],
