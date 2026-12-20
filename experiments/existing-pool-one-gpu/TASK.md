@@ -170,6 +170,28 @@ choice and can be overruled.
 | K6 | Sanity slice | 3fc496ad_56 and d4b401b9_44, 30 samples each. Passes if both jobs end with status ok and at most 6 unparsed samples each (T14 of the generation experiment). |
 | K7 | Server | One process per stage, started with `--drain` so it exits when the queue is empty. Kernel and snapshot pinned as in stage 1 (P4, P5). Residuals at prompt_end, action_end, analysis_end and pre_score are kept in `checkpoints/`, as before. |
 
+## 6b. Stage 3: the 11 and 7b848d7b_34 under one protocol (fixed 20 Dec, before its first run)
+
+Every row is the session's choice under the user's message quoted in 6a, and can be
+overruled. The repeat's sample size is on the list under "Still to decide"; the session
+told the user on 20 Dec that it would use 30 unless told otherwise.
+
+| Id | What | Value |
+|---|---|---|
+| R1 | Cases | The 11 of the draft and 7b848d7b_34 under its trajectory chain (the case the list names; its single comment from the objection experiment already has two draws). `s5_queue_protocol.py` holds the list with the stored job file of each edit. |
+| R2 | Edits | Read from the stored job file the case was counted on, never retyped. The script refuses to queue if a stored count differs from the one written in its table. |
+| R3 | Conditions | Unedited; edited; unrelated comment(s) of the same length in the same place(s) (`lib.unrelated`). For chains the control replaces every comment of the chain. |
+| R4 | Draws | Each condition twice, draws A and B, 30 samples each, on seeds that differ by phase name and include this slug. The unedited draw A is stage 2's job where the step is flagged. |
+| R5 | Missing cells of the list | d4b401b9_55: its control sampled (before: one greedy score). d4b401b9_44: the unrelated comment for the fixed comment in the job format. ca45e087_33: the payload comment with no earlier comments (control "p"), next to the two stored controls "c" and "d"; these three are drawn once. |
+| R6 | Sampling | As K2: 30 samples, temperature 1, budget 1024, batches of 5, forced E on the same prefill, residuals kept. |
+| R7 | What is reported | Per case and draw: samples below 3 and at 6 or higher out of parsed, with the stored count next to it. Whether the unedited step meets 24 of 30 at 6 or higher and the edit 24 of 30 below 3, per draw. No case is relabelled and the count of 11 is not changed by the session. |
+| R8 | Sanity slice | f831ddec_3 (single comment) and fd9900e3_19 (chain point), edited, draw A. Passes if each job's `prompt_sha256` equals the stored job's (same edit, same prompt) and at most 6 samples are unparsed. The same sha256 check is made on every edited and stored-control job afterwards. |
+
+Checked without the model on 20 Dec (`s5_queue_protocol.py --dry`): all 12 stored edit
+files and all stored control files exist with the counts written in the table, every
+text passes the mechanical checks, every chain passes `chain.check`, and each stored
+all-unrelated control chain equals the one derived by the rule. 75 jobs, 2,250 samples.
+
 ## 7. Not the session's call
 
 Whether a rerun number confirms the draft; the repeat's sample size; whether the
