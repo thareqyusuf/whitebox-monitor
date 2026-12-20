@@ -213,6 +213,10 @@ def main() -> None:
         records.append(rec)
         n_jobs += len(jobs)
         for j in jobs:
+            # R9 (TASK.md 6b, amended 20 Dec before the first stage 3 run): draw A of every
+            # edited and control condition also makes one greedy generation
+            if j["phase"].endswith("/A"):
+                j["greedy"] = True
             if not args.dry:
                 n_new += J.queue(j, prio=2, seen=seen)
         print(f"{spec['case']:13} {spec['kind']:6} {len(jobs):2} jobs  edit stored "

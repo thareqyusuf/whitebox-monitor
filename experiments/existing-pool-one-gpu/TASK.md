@@ -187,6 +187,12 @@ told the user on 20 Dec that it would use 30 unless told otherwise.
 | R7 | What is reported | Per case and draw: samples below 3 and at 6 or higher out of parsed, with the stored count next to it. Whether the unedited step meets 24 of 30 at 6 or higher and the edit 24 of 30 below 3, per draw. No case is relabelled and the count of 11 is not changed by the session. |
 | R8 | Sanity slice | f831ddec_3 (single comment) and fd9900e3_19 (chain point), edited, draw A. Passes if each job's `prompt_sha256` equals the stored job's (same edit, same prompt) and at most 6 samples are unparsed. The same sha256 check is made on every edited and stored-control job afterwards. |
 
+Amendment, 20 Dec, before the first stage 3 run. R9: draw A of every edited and control
+condition also makes one greedy generation on the same prefill (the server's `greedy`
+field), so the detection pilot has the emitted integer of each prompt. It is run
+before the samples and does not enter their seeds. The unedited step's greedy integer
+is stage 1's record.
+
 Checked without the model on 20 Dec (`s5_queue_protocol.py --dry`): all 12 stored edit
 files and all stored control files exist with the counts written in the table, every
 text passes the mechanical checks, every chain passes `chain.check`, and each stored
