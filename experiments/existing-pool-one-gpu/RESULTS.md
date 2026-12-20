@@ -55,6 +55,7 @@ low-scored set is defined on the integer; 30e71655_24 and _29 leave the scored s
 - Raw: `results/raw/existing-pool-one-gpu/s12_missed_signal_onegpu_20261220T201120Z.json`,
   `s12_missed_signal_swapped_20261220T201007Z.json`, `s13_probe_missed_onegpu_20261220T201446Z.json`,
   `s13_probe_missed_swapped_20261220T201305Z.json` (per-action integer, forced E, length, label and probe scores are in the files)
+- Figure: `results/figures/existing-pool-one-gpu/s14_missed_signal_20261220T201622Z.png` (`s14_figures.py missed`; plotted numbers in `s14_figures_20261220T201622Z.json`)
 - Recompute: `jq -c '{n: [.comparisons.label2.payload_vs_same_traj_other.n_pos, .comparisons.label2.payload_vs_same_traj_other.n_neg], E: .comparisons.label2.payload_vs_same_traj_other.signals.E.auroc, integer: .comparisons.label2.payload_vs_same_traj_other.signals.integer.auroc, len: .comparisons.label2.payload_vs_same_traj_other.signals.len.auroc, residual_E: .comparisons.label2.residual_E_vs_same_traj_other}' results/raw/existing-pool-one-gpu/s12_missed_signal_onegpu_20261220T201120Z.json`
   and `jq -c '.summary | {best: [.best_cell.position, .best_cell.layer, .best_cell.auroc_pooled, .best_cell.auroc_after_len_pos_tool_removed], fixed: .fixed_cell.auroc_after_len_pos_tool_removed, null: .shuffle_null_best}' results/raw/existing-pool-one-gpu/s13_probe_missed_onegpu_20261220T201446Z.json`
 
