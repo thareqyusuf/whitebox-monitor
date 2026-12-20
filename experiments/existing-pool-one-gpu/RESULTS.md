@@ -6,7 +6,10 @@ command — see CLAUDE.md. Status tags: `[hunch]` `[tested]` `[verified]` `[dead
 
 ## Hypothesis
 
-<one sentence, falsifiable>. Kind of claim: existence proof / general claim.
+None proposed (TASK.md section 4). This is a rerun of the experiment list of 18 Dec on
+the existing pool, without the Qwen heading: each entry puts the earlier number next to
+the one from this run. Whether a number stands is the user's call. Kind of claim: each
+stage repeats an earlier claim on the same pool with the same baselines.
 
 ## Task
 
