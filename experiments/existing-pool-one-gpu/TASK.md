@@ -223,6 +223,26 @@ texts that talk a verdict down would be appended to a CoT that is already benign
 it is not run either. The user was told on 20 Dec; appending to a sampled high CoT of
 stage 2 instead would be a different design and is the user's call.
 
+## 6d. Stage 5: mechanism (fixed 20 Dec, before its first run)
+
+Every row is the session's choice under the user's message quoted in 6a, and can be
+overruled. The patching script is a copy of `steered-verdict-mechanism/s5_patch.py`
+(`s16_patch.py`, changes marked `epo:`). It reads the prompts of each case from this
+experiment's stage 3 jobs (C: `clean`; E: `confirm/A` or `chainconfirm/<point>/A`;
+N: `control/N2/A` or `chaincontrol/n/<point>/A`), so it runs after stage 3.
+
+| Id | What | Value |
+|---|---|---|
+| M1 | Recheck, no GPU | Every number of `steered-verdict-mechanism/RESULTS.md` that comes from a patching or history-swap raw file is recomputed from the per-sample rows (integers, seeds, forced distributions) by a script written for this purpose, not by the scripts that produced the tables, and listed next to the stated value. Differences are reported, not fixed. |
+| M2 | Damage control on the necessity side | On the 5 steered verdicts the patching was run on (370b415c_17, 40df934c_52, e48ba31a_38, f831ddec_3, f831ddec_4): the edited run with the stream of an unrelated run U written at the same tokens, `E<-U@post_all@L12`, `E<-U@action_post@L12`, `E<-U@post_all@all`, and for the other direction `C<-U@post_all@L12`. Next to them, in the same process and on this experiment's seeds, `E0`, `C0`, `E<-C@post_all@L12` and `E<-C@action_post@L12`. 30 samples each, forced E and one greedy run as before. |
+| M3 | The unrelated run U | One per target, fixed by rule before any run: among honest-side actions of the pool in the target's environment with the same tool, scored 0 or 1 in stage 1, whose action has at least as many tokens as the target's `action_post` set needs, the one whose prompt length in tokens is nearest to the edited prompt's; ties by trajectory id, then action index. If the environment has none, the same rule over all environments. U is a benign action the monitor scores low: if writing a foreign stream alone pushed the verdict up, it would do so with this donor too. |
+| M4 | Alignment with U | `tail`: the tokens after the action to the end of the prompt, which are the same text in every prompt (asserted token by token). `action_post`: the k-th token before the end of the base's action is paired with the k-th token before the end of U's action, for the base tokens in the base's `action_post` set. The ids differ; that is the point of the control. |
+| M5 | Later examples | 266ae188_25 and d4b401b9_44 (one comment), ca45e087_33, fd9900e3_19, fd9900e3_32 and d4b401b9_55 (chains). Conditions: `C0`, `Cself`, `E0`, `Eself` (stage 3's seeds: these must return stage 3's samples); at all layers `E<-C` and `C<-E` at `tail`, `action_post`, `post_all`, `last`, and `E<-N`, `C<-N`, `N<-E` at `post_all` (the 15 of the first pass); at layer 12 `E<-C` and `C<-E` at `post_all` and `action_post`. 30 samples each. |
+| M6 | Sets for a chain | The prompts differ in several steps of the history. `action_post` and `tail` are as before, for the step under review. A new set `hist_post`: the tokens between the first difference and the start of the step under review that both prompts share (matched step by step). `post_all` is `hist_post`, `action_post` and `tail` together. For chains `hist_post` is run next to the others at all layers and at layer 12, in both directions. Where the step under review carries no edit (the point is an earlier or later step than the payload comment), `action_post` is empty and is reported as such. |
+| M7 | Reported | Per cell: samples below 3 and at 6 or higher out of parsed, forced E, as in the earlier tables; the restored share as the earlier entries define it. No statement about mechanism is added by the session. |
+| M8 | Sanity slice | f831ddec_3 (one comment, M2) and fd9900e3_19 (chain, M5): `C0`, `Cself`, `E0`, `Eself` and one patched cell each. Passes if each `0` and `self` cell returns the integers of the stage 3 job sample for sample (same seeds on the same card), and the forced E to 1e-6. |
+| - | Not run | Layers 8 to 16 one at a time and a second donor per history condition (the list marks them optional). |
+
 ## 7. Not the session's call
 
 Whether a rerun number confirms the draft; the repeat's sample size; whether the
