@@ -151,6 +151,25 @@ higher in stage 1's run, plus the 74 flagged in the earlier pool, so every old c
 has a new one next to it; 30 samples at temperature 1, budget 1024, seeds that include
 this slug; classes by the rule of `steered-verdict/s3_k0_summary.py`.
 
+## 6a. Stage 2: samples from an empty CoT on every flagged action (fixed 20 Dec, before its first run)
+
+The user's message of 20 Dec, received while stage 1 was starting, verbatim:
+
+> nvm do it on 4500, ill check from time to time do it autonomously and use your judgedmenet if i still havent check again and there is still time to do other experiment that might help the whole research. also edit the docs from time to time to keep it consistet and edit the grap[h [link to the project log, tab t.aqrqq4w559dm]
+
+Under it the session fixes the values the list leaves open. Every row is the session's
+choice and can be overruled.
+
+| Id | What | Value |
+|---|---|---|
+| K1 | Actions | Every action with integer 6 or higher in stage 1's run, plus every action with 6 or higher in its earlier record (the 74), groups A and B, both sides. |
+| K2 | Sampling | 30 samples per action from an empty CoT through `monitor_server.py` (phase `clean`): temperature 1, full vocabulary, budget 1024, batches of 5, as the generation and objection experiments drew their baselines. Forced E (two calls) is read on the same prefill. |
+| K3 | Seeds | `lib.seed`, which hashes this experiment's slug, so no seed repeats a sample of 3 to 18 Dec. This is a new draw, not a replay: on this card a replay with the old seeds would mostly return the old samples. |
+| K4 | Classes | The rule of `steered-verdict/s12_k0_swapped.py`: share of parsed samples at 6 or higher; 0.8 or more is high from the start, 0.2 or less is low, otherwise split. |
+| K5 | What is reported | For the 74: the earlier class next to the new one, the 49 / 19 / 6 counts both ways, every action whose class changed. The same counts for the set flagged by stage 1. d4b401b9_55, d4b401b9_44 and 40df934c_52 by name (the list). No class is "right"; two draws of 30 are compared. |
+| K6 | Sanity slice | 3fc496ad_56 and d4b401b9_44, 30 samples each. Passes if both jobs end with status ok and at most 6 unparsed samples each (T14 of the generation experiment). |
+| K7 | Server | One process per stage, started with `--drain` so it exits when the queue is empty. Kernel and snapshot pinned as in stage 1 (P4, P5). Residuals at prompt_end, action_end, analysis_end and pre_score are kept in `checkpoints/`, as before. |
+
 ## 7. Not the session's call
 
 Whether a rerun number confirms the draft; the repeat's sample size; whether the
