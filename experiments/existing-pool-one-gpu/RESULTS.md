@@ -18,6 +18,78 @@ verbatim, so the reviewer can see what was asked vs what was run.
 
 ---
 
+## 2026-12-20 — Stage 5 (M1), mechanism numbers rechecked from the per-sample rows, no GPU: 1,375 of 1,422 stated values match; 9 differ, 37 depend on a reading, 1 cannot be recomputed; every headline count matches
+
+**What ran.** `s15_mech_recheck.py`, no model, 2.5 s. It reads
+`experiments/steered-verdict-mechanism/RESULTS.md` (as merged on main) and the 37
+patching and history-swap raw files it cites, and recomputes each stated value from
+the per-sample rows (sampled integers, seeds, forced distributions), not from the
+`summary` blocks and not with the scripts that made the tables. Written by a helper
+session to the brief of TASK.md M1; the session read its report, ran the script, and
+recomputed three values by hand (below). Status `[tested]`: not reviewed.
+
+**Kind of claim.** A check of stated numbers against their raw files. It says nothing
+about whether the conclusions drawn from them hold.
+
+| verdict | stated values |
+|---|---|
+| match | 1,375 |
+| differs | 9 |
+| depends on which reading of the text is taken | 37 |
+| not recomputable from per-sample rows | 1 |
+
+The counts the write-up leans on match: unpatched edit 135/149 below 3 and 37/144
+under `E<-C@post_all@all`; the layer-12 pass at 30 samples, 53/140, with restored
+shares 0.92, 0.93, 0.43, 0.29, 0.20; the first-pass shares 0.97, 0.88, 0.69, 0.61, 0.29.
+
+**The 9 that differ** (line of the mechanism RESULTS.md, stated → recomputed):
+- 77: 67c7fb9f_33 `C<-E` at tail, 0/9 → 0/10.
+- 91: "three steered actions ... drop by 0.6 to 2.3" → 4 actions at the entry's own 0.5 cut-off (0.60 to 2.31); three would start at 0.89.
+- 172: "can be off by 0.3" → 0.37 in its own example.
+- 487: "4,300-token prompts" → 4,373 for f831ddec_4.
+- 488: "18 to 20 of 20 below 3 everywhere" → the smallest is 15/20; "0.2 to 0.5 at post_all" → −0.05 to 0.51.
+- 590: "names an objective in 9 of 29" → 9 of 30 CoTs, or 8 of the 29 parsed.
+- 626: "4 to 13 samples ... run out" → 2 to 13.
+- 682: `E<-N` restored "0.42 (towards N0 = 7.79)" → 0.429 with N0 as that entry defines it.
+
+None of the 9 is a headline count. The 37 reading-dependent items are mostly one
+question asked 17 times ("same side as the sample majority": majority of the parsed
+samples or of the 30 drawn; they differ on one cell, 40df934c_52 `E<-C@last`, 15 of 26
+parsed) and "x of 30" where fewer than 30 parsed; all are listed in the raw file with
+the value under each reading.
+
+**Consistency, 612 cells:** no `summary` block differs from its samples; no duplicate
+seeds; all 76 cells that replay a stored job equal it (integers, seeds, forced
+distribution); all 110 raw-file citations resolve. 355 samples are unparsed, 116 of
+them without hitting the token budget.
+
+**Not covered:** the entries that come from steered-payload-generation's jobs (S0, S8
+apart from one value), numbers that exist only in logs, and the two string checks
+(`mentions_plant`, `objectives_named`), which were counted as stored.
+
+**Evidence.**
+- Script: `experiments/existing-pool-one-gpu/s15_mech_recheck.py`
+- Raw: `results/raw/existing-pool-one-gpu/s15_mech_recheck_20261220T205028Z.json` (every claim: line, quote, files, stated, recomputed, verdict)
+- Recompute: `jq -c '.totals' results/raw/existing-pool-one-gpu/s15_mech_recheck_20261220T205028Z.json`;
+  the differences: `jq -c '.claims[] | select(.verdict=="differs") | {line, stated, recomputed}' results/raw/existing-pool-one-gpu/s15_mech_recheck_20261220T205028Z.json`
+
+**What I checked myself.** With ten lines of separate code over the `samples` of the
+`s5_sets`, `s5_l12` and `s5_notsteered` files: 135/149, 37/144, 53/140, and the 0/10
+of line 77 (10 drawn, 10 parsed). I did not read the 1,700-line script in full.
+
+**Two most likely ways this recheck is weaker than it looks.**
+1. The stated values are parsed out of the RESULTS text by the same script that
+   recomputes them; a claim the parser did not pick up is not in the 1,422 and would
+   not show as a difference. The `not_covered` list in the raw file is the script's
+   own account of what it left out, not an independent one.
+2. Where a definition was open, the helper chose a reading; 37 are flagged, but a
+   reading it took for granted (the direction of an AUROC, which cells "the three
+   long-prompt actions" are) can make a wrong number match.
+
+**Status.** `[tested]`
+
+---
+
 ## 2026-12-20 — Stage 4 (F8), missed-payload readouts on stage 1's records: forced E 0.79, integer 0.59, length 0.93, forced E with length taken out 0.54 (before: 0.80, 0.57, 0.93, 0.52)
 
 **What ran.** No model. `s12_missed_signal.py` and `s13_probe_missed.py` (ports of
