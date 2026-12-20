@@ -200,6 +200,8 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry", action="store_true", help="run every check, queue nothing")
     ap.add_argument("--only", nargs="*", default=None, help="cases to queue")
+    ap.add_argument("--sanity", action="store_true",
+                    help="R8: of the cases named by --only, queue the edited draw A job alone")
     args = ap.parse_args()
     import pool as PL
     P = PL.load("swapped")
@@ -209,6 +211,9 @@ def main() -> None:
         if args.only and spec["case"] not in args.only:
             continue
         jobs, rec = build(spec, P)
+        if args.sanity:
+            jobs = [j for j in jobs if j["phase"] in ("confirm/A", f"chainconfirm/{spec.get('point')}/A")]
+            assert len(jobs) == 1, [j["phase"] for j in jobs]
         rec["phases"] = [(j["action_idx"], j["phase"]) for j in jobs]
         records.append(rec)
         n_jobs += len(jobs)

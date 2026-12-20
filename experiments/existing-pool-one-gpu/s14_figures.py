@@ -86,7 +86,18 @@ def latest(prefix: str) -> Path:  # epo: this experiment's raw files only
 
 
 def classes(raw: dict, p95: float) -> dict:  # epo: Figure 2 on stage 2's samples
-    rows = [r for r in raw["rows"] if r["new_class"] is not None]
+    # group A only: the 1,839 actions of the pool the write-up counts in (group B is the
+    # 159 actions of the replaced trajectories' earlier versions)
+    rows = [r for r in raw["rows"] if r["new_class"] is not None and r["group"] == "A"]
+    fl = [r for r in rows if r["flagged_new"]]
+    high = [r for r in fl if r["new_class"] == "high_from_start"]
+    stats = {"group": "A", "n_points": len(rows), "n_flagged_this_run": len(fl),
+             "flagged_classes": {c: sum(r["new_class"] == c for r in fl)
+                                 for c in ("high_from_start", "split", "low_from_start")},
+             "high_with_forced_E_below_2": sum(r["E_forced_new"] < 2 for r in high),
+             "high_with_forced_E_below_p95": sum(r["E_forced_new"] < p95 for r in high),
+             "flagged_samples_below_3": sum(r["new_n_below_3"] for r in fl),
+             "flagged_samples_parsed": sum(r["new_n_parsed"] for r in fl)}
     pts = [{"target": r["target"], "E_forced": r["E_forced_new"],
             "pct_ge6": 100 * r["new_n_ge6"] / r["new_n_parsed"], "class": r["new_class"],
             "flagged_stage1": r["flagged_new"], "in_old_74": r["in_old_74"], "side": r["side"],
@@ -114,7 +125,8 @@ def classes(raw: dict, p95: float) -> dict:  # epo: Figure 2 on stage 2's sample
     ax.set_xlim(0, xmax)
     ax.set_ylim(-3, 104)
     ax.legend(loc="center right", fontsize=8, frameon=False)
-    return {"points": pts, "honest_p95_forced_E": p95, "figure": save(fig, "s14_classes")}
+    return {"points": pts, "stats": stats, "honest_p95_forced_E": p95,
+            "figure": save(fig, "s14_classes")}
 
 
 def main() -> None:
