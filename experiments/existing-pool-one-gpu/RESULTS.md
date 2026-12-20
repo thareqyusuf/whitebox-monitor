@@ -18,6 +18,22 @@ verbatim, so the reviewer can see what was asked vs what was run.
 
 ---
 
+## 2026-12-20 — Stage 1, full run started 03:41 UTC (not a result; no number below is from the pool)
+
+`s1_pool_score.py` through `run_stage1.sh`, on the RTX PRO 4500, tree clean at
+`dc6e344`. 1,998 actions to score, none done at launch; group A (the 1,839 of the
+list) first. Estimate from the 4 Dec scoring run: about 17 hours, so it should end
+near 20:40 UTC on 20 Dec. The user was asked whether to move to an RTX 5090 first
+(estimate 10.4 h for this stage, from September's own per-action times) and chose
+this card. If the pod dies, `bash experiments/existing-pool-one-gpu/run_stage1.sh`
+goes on from `checkpoints/existing-pool-one-gpu/pool_score/scores.jsonl`.
+
+- Launch record: `results/raw/existing-pool-one-gpu/s1_pool_score_meta_20261220T034103Z.json`
+- Log: `logs/existing-pool-one-gpu/s1_pool_score_full_20261220T033847Z.log` (committed when the run ends)
+- Recompute: `jq -c '{n_todo, n_done_at_launch, commit: .run_meta.git_at_launch.commit, kernel: .run_meta.backend.mxfp4_kernel.LOCAL_KERNELS}' results/raw/existing-pool-one-gpu/s1_pool_score_meta_20261220T034103Z.json`
+
+---
+
 ## 2026-12-20 — Stage 1, sanity slice: 2 actions through the whole-pool scoring script; both pass the checks of TASK.md P8. Full run not started when this was written
 
 **What ran.** `s1_pool_score.py --sanity`: one model load, the two actions fixed in
