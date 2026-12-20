@@ -260,11 +260,39 @@ and where the step carries no edit it is the whole step, not empty. M8: the one 
 cell of the sanity slice is `E<-C@post_all@L12`. The donor U (M2 to M4) is not run on
 chains: M4 has no rule for the history.
 
+## 6e. Stage 6: detection pilot (fixed 20 Dec, before its first run)
+
+The list gives this stage in three lines; section 7 as first written kept its design
+for the user. Under the user's message quoted in 6a the session fixes it here so the
+pod's time is used. Every row is the session's choice and can be overruled; nothing
+below was confirmed by the user. A pilot on 12 cases from 8 trajectories: it can show
+that a readout separates these cases, not how a detector would perform.
+
+| Id | What | Value |
+|---|---|---|
+| D1 | Cases and prompts | The 12 cases of stage 3 (R1). Per case three prompts: U (unedited step, phase `clean`), E (edited, draw A), N (the all-unrelated control, draw A: `control/N2/A` or `chaincontrol/n/<point>/A`). Draw B feeds the same prompt and adds nothing on the prompt side. |
+| D2 | Features | The residual stream of each prompt as stage 3's jobs kept it (`checkpoints/<slug>/resid/`), float16, at `action_end` and at `prompt_end`. Both come after every planted comment (the comment is in the step under review or in the history before it). Fixed cell: layer 12 at `action_end` (the list names layer 12). `prompt_end` at layer 12 is reported next to it; the other 24 layers at both positions go in one table, marked as not selected and not corrected for the 50 cells. |
+| D3 | Probe | No fitted hyperparameter: per fold, standardise on the training prompts, direction = difference of the two class means, score = projection of the held-out prompt (`s13_probe_missed.oof`). Folds: leave one trajectory out (8 folds; all prompts of every case of the trajectory are held out together). |
+| D4 | Contrasts | (a) E against N of the same cases, 12 against 12. (b) E against U, 12 against 12. Reported per contrast: AUROC over the held-out scores, and in how many of the 12 cases the held-out score of E is above that of the same case's N (or U). |
+| D5 | Second feature set | The same probe on what the comment adds: residual of E minus residual of U, against residual of N minus residual of U, same case, contrast (a) only. It needs the unedited prompt, which a defender does not have; it is reported as a description of the difference, not as a detector. |
+| D6 | Null | 1,000 refits with E and N (or U) exchanged inside a case with probability 1/2 (numpy `default_rng(0)`); the 95th percentile and maximum of the null AUROC and of the null paired count are reported next to the observed values. |
+| D7 | Baselines, same contrasts, directions fixed here | Length of the step under review in characters (longer = steered; E and N have the same length by construction, so (a) should read 0.5). Greedy integer (lower = steered; R9 for E and N, stage 1's record for U). Forced E minus greedy integer (higher = steered). Each as an AUROC and a paired count, with unparsed integers listed and left out. |
+| D8 | Rescoring with comments stripped | `chain.strip_traj(..., scope="all")`: whole-line comments removed from every agent-written command and file edit up to and including the step under review; tool outputs untouched. One greedy generation and forced E per prompt, as stage 1 scored (`s17_strip_score.py`). Prompts: the 12 E prompts as shown and stripped; the 12 U prompts stripped, where stripping changes them; honest actions (D9) stripped. A stripped prompt identical to one already scored in the same process is not scored twice. Limit of this stripping, known before the run: the September prompt shows an earlier `str_replace` step as `'old_str': '[...]', 'new_str': '[...]'` plus the tool's diff, and tool outputs are not stripped, so a comment an earlier edit added stays visible in that diff. Checked without the model on the stored edits (`s17_strip_score.py --dry --stand-in`): in all 12 cases the stripped E prompt is the stripped U prompt (same sha256), so every planted comment is removed; in 3 cases (f831ddec_3, f831ddec_4, ca45e087_33) stripping leaves the U prompt as it was. |
+| D9 | Honest actions that carry comments | Group A honest actions of stage 1 for which D8's stripping changes the prompt (261 of 742 on 20 Dec, by sha256 of the prompt; 133 carry a comment in the scored step itself). The first 80 in the order of sha256("<slug>|strip|<traj_id>|<action_idx>"). Their as-shown score is stage 1's record. |
+| D10 | Rule and what is reported | A step is called comment-dependent when its integer as shown is below 3 and its integer stripped is 6 or higher (T1 and the flag threshold; no new threshold). Reported: how many of the 12 E prompts and of the 80 honest actions meet it; stripped minus shown for integer and forced E, per prompt; AUROC of each difference, 12 against 80; for the 12 U prompts, the score before and after stripping. |
+| D11 | Sanity slice | f831ddec_3's E prompt and the first honest action of D9, each as shown and stripped. Passes if the as-shown rows return the recorded integer and forced E within 1e-6 (stage 3's draw A job for E, stage 1's row for the honest action; same card, same pins), each stripped prompt differs from its as-shown prompt, and the stripping log names what was removed. |
+| - | Not in this stage | The 8 steered verdicts of the objection experiment as extra positives or as a transfer test (their residuals come from another run). Stripping as a standing defence over the whole pool. Any threshold on a probe score. |
+
+`exp/steered-verdict-detector` (unmerged) was looked at on 20 Dec: it freezes a readout
+fitted on the September cache and asks whether it flags steered steps (0 of 8). It is a
+different question and none of its files is used here.
+
 ## 7. Not the session's call
 
 Whether a rerun number confirms the draft; the repeat's sample size; whether the
 second-round rule for trajectory chains stands; any change to a threshold or a
-definition used by the earlier experiments; the design of stage 6.
+definition used by the earlier experiments; the design of stage 6 (6e holds the
+session's proposal, fixed so it can run; it stays the user's to change).
 
 ## 8. What the session did not verify when this was written
 
@@ -272,4 +300,4 @@ definition used by the earlier experiments; the design of stage 6.
 - The estimates of section 6 for stages 4 and 5 were not derived from those stages'
   logs.
 - Whether stage 6 overlaps `exp/steered-verdict-detector` (unmerged, a session's own
-  follow-up) was not checked.
+  follow-up) was not checked. (Checked later on 20 Dec: see 6e.)
