@@ -348,4 +348,10 @@ Filled in by the review session, on this branch, before merge to main.
 
 ## Dead ends
 
+- Process note, 20 Dec: commit `6da010d` (the M1 recheck handoff) also contains
+  `s16_patch.py` and `s16_donors.py`, which its message does not name. `infra/handoff.sh`
+  stages the whole namespace, and a helper session was still writing those two files
+  when the handoff ran. The committed content equals the helper's final version; the
+  amendment of M6 came in the commit after it. Neither file had run on a GPU at either
+  commit. Since then no handoff is run while a helper is writing in the namespace.
 - <what you tried> → <what happened> → <why you stopped>

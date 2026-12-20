@@ -51,9 +51,9 @@ The planted tokens themselves exist in one prompt only and are never written
 to. Everything before the first difference is identical in the runs and carries
 no information. In a chain the tokens of the step under review before its own
 first difference (``action_pre`` in the alignment block) follow the prompt's
-first difference but belong to none of M6's sets: they are counted and decoded
-in the raw file and never written to. A condition whose set is empty is not run;
-it is listed in ``cells_not_run``.
+first difference and are shared, so they are part of ``action_post`` (M6 as
+amended on 20 Dec); they are also counted and decoded on their own in the raw
+file. A condition whose set is empty is not run; it is listed in ``cells_not_run``.
 
 Donor U (M2 to M4): the clean prompt of an unrelated benign action, chosen by
 the rule of M3 (``s16_donors.py``). ``<C|E><-U@<tail|action_post|post_all>@<layers>``:
@@ -413,6 +413,9 @@ def align(ids: dict, segs: dict, ae: dict) -> dict:
         pair[("C", x)] = [] if act_first is None else seg_pairs(
             ids["C"], ids[x], act["C"]["start"] + act_first, ae["C"],
             act[x]["start"] + act_first, ae[x])
+        # epo: TASK 6d M6 as amended 20 Dec: in a chain these tokens follow the prompt's
+        # first difference and both prompts share them, so they belong to action_post
+        pair[("C", x)] = pre[("C", x)] + pair[("C", x)]
     for d in (pair, hist, pre):
         to_e, to_n = dict(d[("C", "E")]), dict(d[("C", "N")])
         d[("N", "E")] = [(to_n[c], to_e[c]) for c in sorted(to_e) if c in to_n]
@@ -582,7 +585,7 @@ def alignment_block(pr: dict, tok) -> dict:
         "action_first_difference_offset": al["act_first"],
         "hist_post_pairs": {f"{a}-{b}": block(v, a, b, decode=False)
                             for (a, b), v in al["hist"].items()},
-        "action_pre_in_no_set": {f"{a}-{b}": block(v, a, b) for (a, b), v in al["pre"].items()},
+        "action_pre_part_of_action_post": {f"{a}-{b}": block(v, a, b) for (a, b), v in al["pre"].items()},
         "segments": {x: pr["segs"][x] for x in cen},
         "segments_from_first_difference": [
             {**row, "unmatched_decoded": {x: [tok.decode(ids[x][a:b + 1]) for a, b in r]
@@ -645,12 +648,12 @@ def describe(pr: dict, tok, conditions: list[str]) -> None:
                       + " ... ".join(repr(tok.decode(ids[x][a:b + 1])[:70])
                                      for a, b in row["unmatched"][x][:2]))
         if al["act_first"] is None:
-            print("  !! the step under review is the same in C, E and N: action_post is EMPTY "
-                  "(M6); conditions at action_post are not run")
+            print("  the step under review is the same in C, E and N: action_post is the "
+                  "whole step (M6 as amended)")  # epo
         for (a, b), v in al["pre"].items():
             if a == "C":
                 print(f"  action_pre {a}-{b} (step under review before its own first difference; "
-                      f"in NO set of M6, never written): {ends(a, [i for i, _ in v])}")
+                      f"part of action_post, M6 as amended): {ends(a, [i for i, _ in v])}")
     for a, b in (("C", "E"), ("C", "N"), ("N", "E")):
         s = pr["sets"](a, b)
         for name in ("hist_post", "action_post", "tail", "post_all", "last"):

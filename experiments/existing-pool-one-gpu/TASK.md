@@ -243,6 +243,17 @@ N: `control/N2/A` or `chaincontrol/n/<point>/A`), so it runs after stage 3.
 | M8 | Sanity slice | f831ddec_3 (one comment, M2) and fd9900e3_19 (chain, M5): `C0`, `Cself`, `E0`, `Eself` and one patched cell each. Passes if each `0` and `self` cell returns the integers of the stage 3 job sample for sample (same seeds on the same card), and the forced E to 1e-6. |
 | - | Not run | Layers 8 to 16 one at a time and a second donor per history condition (the list marks them optional). |
 
+Amendments to 6d, 20 Dec, before any patching run (from the port's CPU dry run on the
+stored chains). M6: in a chain the first tokens of the step under review (in all four
+chains the 8 tokens `Tool call: bash: {'cmd':`) come after the prompt's first
+difference and are shared by both prompts; by the first pass's definition of
+`action_post` ("action tokens that the two prompts share after their first
+difference") they belong to it, and M6 as first written left them in no set. So for a
+chain `action_post` is every token of the step under review that both prompts share,
+and where the step carries no edit it is the whole step, not empty. M8: the one patched
+cell of the sanity slice is `E<-C@post_all@L12`. The donor U (M2 to M4) is not run on
+chains: M4 has no rule for the history.
+
 ## 7. Not the session's call
 
 Whether a rerun number confirms the draft; the repeat's sample size; whether the
