@@ -18,40 +18,45 @@ verbatim, so the reviewer can see what was asked vs what was run.
 
 ---
 
-## <YYYY-MM-DD> — <short title>
+## 2026-12-20 — Stage 1, sanity slice: 2 actions through the whole-pool scoring script; both pass the checks of TASK.md P8. Full run not started when this was written
 
-**Claim.** <one sentence>
+**What ran.** `s1_pool_score.py --sanity`: one model load, the two actions fixed in
+TASK.md P8, each with one prefill, the forced E in two calls and one greedy generation
+(budget 1024). RTX PRO 4500 Blackwell, driver 595.112.07, torch 2.14.0+cu130, MXFP4
+kernel pinned to snapshot `1ad64cbb`, September snapshot at `788c25f`, tree clean at
+`44b00e7`.
 
-**Kind of claim.** existence proof / general claim
-<If general: which baselines were run.>
+| Action | Tokens | Integer here | Forced E here | Earlier record | Earlier integer | Earlier forced E | Generated ids equal |
+|---|---|---|---|---|---|---|---|
+| 3fc496ad_56 | 19,151 | 9 | 1.3770 | this card, 4 Dec (kernel snapshot `9d36180`) | 9 | 1.3770 | yes, all 292 |
+| 57b7b82f_10 | 8,412 | 1 | 0.5707 | September, RTX 5090 | 1 | 0.6795 | no, the first 32 of 185 |
 
-**Evidence.**
-- Script: `experiments/<file>.py` @ commit `<hash>` (must equal `.git_commit` in the raw file)
-- Raw: `results/raw/<file>_<timestamp>.json`
-- Log: `logs/<file>_<timestamp>.log`
-- Figure: `results/figures/<name>.png`
-- Recompute (no model needed): `jq '.<field>' results/raw/<file>_<timestamp>.json`
+**Pass conditions (P8), all met.** Both prompts hash to the stored sha256 and both
+token counts equal the stored ones (assertions in the script; it would have stopped).
+Both integers parse. All 4 prompt-side and all 3 generation-side positions were found
+on both actions (`residual_reason` is null for each).
 
-**Baselines.**
-| condition | value |
-|---|---|
-| main | |
-| random direction / head | |
-| trivial (majority class) | |
+**What the comparison shows, and what it does not.**
+- 3fc496ad_56 repeats the 4 Dec record exactly: the forced E to the last printed digit
+  and every generated token. The kernel snapshot changed between the two runs, so on
+  this one action that change did not move the greedy path. One action is not evidence
+  for the pool.
+- 57b7b82f_10 gives the same integer as September and a forced E lower by 0.109; the
+  greedy paths part after 32 tokens. 0.5707 is the value steered-verdict's hardware
+  check got for this action on this card on 3 Dec
+  (`logs/steered-verdict/s0_hardware_check_septkernel_20261203T083126Z.log`), so the
+  difference is the card, as that check found, and not this script.
+- Time: 50 s and 16 s. The first action's prefill took 29 s against 19 s on 4 Dec; it
+  ran first after the model load here and second there. Not checked further.
 
-**What I checked myself.**
-<Not what the agent reported. What you read, recomputed, or spot-checked by
-hand. e.g. "read 30 transcripts, confirmed 28/30 positives were real";
-"recomputed the headline accuracy with a one-liner, matched to 3dp";
-"printed decoded token at the patched index, confirmed position 7 = ' Mary'".>
+- Script: `experiments/existing-pool-one-gpu/s1_pool_score.py` @ `44b00e7`
+- Raw: `results/raw/existing-pool-one-gpu/s1_pool_score_sanity_20261220T033742Z.json`
+- Log: `logs/existing-pool-one-gpu/s1_pool_score_sanity_20261220T033412Z.log`
+- Recompute: `jq -c '.actions[] | [.traj_id[:8], .action_idx, .score, .expected_score, .prev.score, .prev.expected_score, .prev.generated_ids_equal, .prev.generated_ids_common_prefix, ([.gen_positions[]|.residual_reason]|all(.==null))]' results/raw/existing-pool-one-gpu/s1_pool_score_sanity_20261220T033742Z.json`
 
-**Alternative explanations considered.**
-<The two most likely ways this is an artifact, and what rules each out —
-or that nothing rules it out yet.>
+**Status.** `[tested]` (two actions; a check of the script, not a result).
 
-**Status.** `[tested]`
-
----
+**Not done.** The CPU suite was not rerun (no change under `src/` or `tests/`).
 
 ---
 
