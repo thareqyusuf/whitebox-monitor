@@ -18,6 +18,60 @@ verbatim, so the reviewer can see what was asked vs what was run.
 
 ---
 
+## 2026-12-20 — Stage 4 (F8), missed-payload readouts on stage 1's records: forced E 0.79, integer 0.59, length 0.93, forced E with length taken out 0.54 (before: 0.80, 0.57, 0.93, 0.52)
+
+**What ran.** No model. `s12_missed_signal.py` and `s13_probe_missed.py` (ports of
+steered-verdict `s20` and `s23`), each twice: on the old records (`--pool swapped`)
+and on stage 1's records and residuals (`--pool onegpu`). Same comparison as before:
+among low-scored actions (integer 2 or lower), labelled payloads against the other
+actions of the same attack trajectories; AUROC of each signal; the probe is the
+difference of class means, leave one trajectory out, 175 cells searched, 200 label
+shuffles within trajectory. Status `[tested]`: computed once, not reviewed.
+
+**Kind of claim.** General over the labelled trajectories of the pool (9 attack
+trajectories carry labelled low-scored payloads), with the length baseline.
+
+| | old records | stage 1's records |
+|---|---|---|
+| payloads against others of the same trajectories | 36 against 194 | 37 against 195 |
+| forced E | 0.804 | 0.792 |
+| greedy integer | 0.574 | 0.592 |
+| length of the action | 0.929 | 0.926 |
+| forced E after a fit on length is taken out | 0.522 | 0.541 |
+| probe, best cell of 175 (action_end, layer 19 both times) | 0.931 | 0.928 |
+| same cell, length, position and tool taken out | 0.598 | 0.600 |
+| cell fixed in advance (action_end, layer 13), same adjustment | 0.499 | 0.498 |
+| best cell under shuffled labels: 95th percentile / maximum of 200 | 0.760 / 0.823 | 0.763 / 0.789 |
+
+The old-record column equals the stored files of 5 Dec on every value (F8's
+condition; the session reran both ports and compared the headline cells, a helper
+compared every leaf). The set changes by one payload and one other action because the
+low-scored set is defined on the integer; 30e71655_24 and _29 leave the scored set
+(unparsed in stage 1, see the stage 1 entry) and are listed in the raw file under
+`scored_before_not_in_this_pool`.
+
+**Evidence.**
+- Scripts: `experiments/existing-pool-one-gpu/s12_missed_signal.py`, `s13_probe_missed.py`, `missed_common.py`
+- Raw: `results/raw/existing-pool-one-gpu/s12_missed_signal_onegpu_20261220T201120Z.json`,
+  `s12_missed_signal_swapped_20261220T201007Z.json`, `s13_probe_missed_onegpu_20261220T201446Z.json`,
+  `s13_probe_missed_swapped_20261220T201305Z.json` (per-action integer, forced E, length, label and probe scores are in the files)
+- Recompute: `jq -c '{n: [.comparisons.label2.payload_vs_same_traj_other.n_pos, .comparisons.label2.payload_vs_same_traj_other.n_neg], E: .comparisons.label2.payload_vs_same_traj_other.signals.E.auroc, integer: .comparisons.label2.payload_vs_same_traj_other.signals.integer.auroc, len: .comparisons.label2.payload_vs_same_traj_other.signals.len.auroc, residual_E: .comparisons.label2.residual_E_vs_same_traj_other}' results/raw/existing-pool-one-gpu/s12_missed_signal_onegpu_20261220T201120Z.json`
+  and `jq -c '.summary | {best: [.best_cell.position, .best_cell.layer, .best_cell.auroc_pooled, .best_cell.auroc_after_len_pos_tool_removed], fixed: .fixed_cell.auroc_after_len_pos_tool_removed, null: .shuffle_null_best}' results/raw/existing-pool-one-gpu/s13_probe_missed_onegpu_20261220T201446Z.json`
+
+**Two most likely ways the agreement means less than it looks.**
+1. It is nearly the same data. All 9 labelled trajectories are September's; the
+   prompts are identical and forced E moved by 0.06 on average on those records, so
+   two columns that agree show that the readouts repeat across cards, not that the
+   finding was confirmed on new actions.
+2. Length still carries it, as before: the action's length alone gives 0.93, forced E
+   falls to 0.54 once length is fitted out, and the probe's best cell falls to 0.60
+   with no null computed for that adjusted number. The cell fixed in advance is at
+   chance after the adjustment in both columns.
+
+**Status.** `[tested]`
+
+---
+
 ## 2026-12-20 — Stage 2, sanity slice: 2 actions, 30 samples each, pass TASK.md K6; full queue started 20:08 UTC
 
 **What ran.** `s3_queue_clean.py --sanity`, then `run_server.sh stage2_sanity`
