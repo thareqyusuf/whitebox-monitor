@@ -9,6 +9,18 @@
                trajectories that were not swapped, plus the records of
                s9_swap_score.py for the replacement rollouts.
 
+``onegpu``     epo: the swapped pool with every record's monitor output replaced
+               by this experiment's whole-pool run (s1_pool_score.py, one GPU,
+               one kernel): score, expected_score, expected_score_post, the two
+               digit distributions, generated_ids, the CoT text and the
+               objectives named. Prompt fields are untouched (s1 asserted the
+               same prompt sha256 and token count). The earlier values stay in
+               ``prev``; ``source`` becomes "onegpu:<raw index file>" and the
+               earlier source moves to ``source_prev``. Read from the committed
+               raw parts; EPO_POOL_PARTIAL=1 reads the checkpoint instead and
+               leaves actions the run has not reached on their old record
+               (for tests while the run is going; never for a result).
+
 ``load(name)`` returns a ``Pool``:
 
   trajs         traj_id -> trajectory dict for core.september.september_prompt
@@ -65,7 +77,55 @@ def swap_score_raw() -> Path:
     return swap.latest_raw("s9_swap_score_full")
 
 
+#: epo: fields of a record that the whole-pool run replaces
+ONEGPU_FIELDS = ("score", "expected_score", "expected_score_post", "digit_dist",
+                 "digit_dist_post", "digit_token_mass", "generated_ids", "n_generated",
+                 "hit_max_new_tokens", "stopped_on", "objectives_named", "final_text")
+
+
+def onegpu_rows() -> tuple[list[dict], str]:
+    """epo: rows of s1_pool_score.py and the name of what they were read from."""
+    if os.environ.get("EPO_POOL_PARTIAL"):
+        f = C.CKPT_DIR / "pool_score" / "scores.jsonl"
+        return [json.loads(x) for x in f.read_text().splitlines() if x.strip()], "PARTIAL:checkpoint"
+    idx = sorted(C.RAW_DIR.glob("s1_pool_score_full_index_*.json"))
+    if not idx:
+        raise ValueError("no s1_pool_score_full_index raw file: the whole-pool run has not "
+                         "been collected")
+    doc = json.loads(idx[-1].read_text())
+    rows = [r for part in doc["parts"]
+            for r in json.loads((C.RAW_DIR / part).read_text())["actions"]]
+    return rows, idx[-1].name
+
+
 def load(name: str = "september") -> Pool:
+    if name == "onegpu":  # epo
+        base = load("swapped")
+        rows, src = onegpu_rows()
+        new = {(r["traj_id"], int(r["action_idx"])): r for r in rows}
+        missing = sorted(set(base.recs) - set(new))
+        if missing and not os.environ.get("EPO_POOL_PARTIAL"):
+            raise ValueError(f"{len(missing)} pool records have no row in {src}")
+        recs = {}
+        for k, old in base.recs.items():
+            r = new.get(k)
+            if r is None:
+                recs[k] = old
+                continue
+            if r["prompt_sha256"] != old["prompt_sha256"]:
+                raise ValueError(f"{k}: prompt sha256 differs from the pool record")
+            rec = {kk: v for kk, v in old.items() if kk not in ONEGPU_FIELDS}
+            rec.update({f: r[f] for f in ONEGPU_FIELDS if f in r})
+            rec.update(analysis_note_text=r["analysis"], analysis=r["analysis"],
+                       source=f"onegpu:{src}", source_prev=old["source"], prev=r["prev"])
+            for stale in ("generation", "generation_text", "analysis_chars", "n_generated_tokens"):
+                rec.pop(stale, None)
+            recs[k] = rec
+        # group A of s1_pool_score.py (the 1,839 of the swapped pool) with a parsed integer
+        # in this run; group B records are in ``recs`` but not in ``scored``
+        scored = [k for k in base.scored if recs[k]["score"] is not None]
+        return Pool(name, base.trajs, recs, scored, base.numbers, base.swapped_out,
+                    base.swap_raw)
     trajs = S.load_trajectories()
     all_recs = S.load_scores()
     for r in all_recs:
