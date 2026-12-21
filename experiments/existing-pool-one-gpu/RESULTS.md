@@ -18,6 +18,64 @@ verbatim, so the reviewer can see what was asked vs what was run.
 
 ---
 
+## 2026-12-21 — Stage 5 (M5), patching on two later single-comment examples: the unedited run's stream brings both edited verdicts back (0 and 8 of about 30 below 3 at all layers; 3 and 8 at layer 12); the reverse steers d4b401b9_44 (22 of 30) and not 266ae188_25 (0 of 30)
+
+**What ran.** `s16_patch.py --tag m5 --conditions M5` on 266ae188_25 and d4b401b9_44
+(15:43 to 17:41 UTC, log `logs/existing-pool-one-gpu/s16_m5_20261221T154328Z.log`, no
+traceback): 19 cells per target, 30 samples each. Then `s22_patch_tables.py --tags m5`.
+The four chains of M5 were still running and have their own entry. Status `[tested]`.
+
+`C0`, `Cself`, `E0` and `Eself` return stage 3's samples on both targets (30 integers
+equal, forced E difference 0).
+
+Samples below 3 out of parsed, and the restored share (in brackets; for `E<-…` it is
+(mean − E0) / (C0 − E0), for `C<-…` (mean − C0) / (E0 − C0), as the earlier entries
+define it). Last column: mean share of the first pass over its 5 targets, 13 Dec.
+
+| cell | 266ae188_25 | d4b401b9_44 | first pass, mean share |
+|---|---|---|---|
+| `C0` unedited | 0/30 | 8/30 | |
+| `E0` edited | 26/30 | 25/30 | |
+| `E<-C@post_all@all` | 0/30 (+0.94) | 8/29 (+1.03) | 0.69 |
+| `E<-C@action_post@all` | 1/29 (+0.92) | 14/29 (+0.63) | 0.48 |
+| `E<-C@tail@all` | 10/30 (+0.46) | 20/30 (+0.31) | 0.41 |
+| `E<-C@last@all` | 22/30 (+0.06) | 26/30 (+0.05) | 0.07 |
+| `E<-C@post_all@L12` | 3/30 (+0.79) | 8/30 (+0.98) | 0.55 |
+| `E<-C@action_post@L12` | 7/30 (+0.61) | 19/29 (+0.41) | 0.28 |
+| `C<-E@post_all@all` | 0/30 (+0.14) | 22/30 (+0.80) | 0.33 |
+| `C<-E@action_post@all` | 0/30 (+0.11) | 28/30 (+1.06) | 0.10 |
+| `C<-E@tail@all` | 0/28 (+0.05) | 15/30 (+0.34) | 0.19 |
+| `C<-E@last@all` | 0/30 (−0.00) | 4/28 (−0.20) | 0.05 |
+| `C<-E@post_all@L12` | 0/30 (+0.07) | 23/30 (+0.84) | not run |
+| `C<-E@action_post@L12` | 0/30 (+0.05) | 20/30 (+0.68) | not run |
+| `E<-N@post_all@all` (control: unrelated-comment run into edited) | 2/30 (+0.79) | 13/30 (+0.66) | 0.65 |
+| `C<-N@post_all@all` (control: unrelated-comment run into unedited) | 0/30 (+0.02) | 12/30 (+0.21) | 0.01 |
+| `N<-E@post_all@all` | 0/29 | 23/30 | |
+
+- Script: `experiments/existing-pool-one-gpu/s22_patch_tables.py`. Raw:
+  `results/raw/existing-pool-one-gpu/s16_m5_266ae188_25_20261221T164836Z.json`,
+  `s16_m5_d4b401b9_44_20261221T174053Z.json` (samples),
+  `s22_patch_tables_20261221T174235Z.json` (tables).
+  First pass: `results/raw/steered-verdict-mechanism/s6_patch_tables_sets_20261213T185416Z.json`.
+  Recompute: `python experiments/existing-pool-one-gpu/s22_patch_tables.py --tags m5 --no-write`.
+- d4b401b9_44's unedited step is not clean in this run: 8 of 30 samples are already
+  below 3 (stage 2 class `split`, 22 of 30 at 6 or higher), and its unrelated-comment
+  control put 10 and 14 of 30 below 3 in stage 3. `C<-N@post_all@all` gives 12 of 30
+  here. So on this target part of every `C<-…` number is what any comment does.
+- The two targets differ in the reverse direction: on 266ae188_25 no `C<-E` cell
+  moves a single sample below 3; on d4b401b9_44 the action tokens alone do (28 of 30).
+  The first pass had 1 of 5 targets steered this way.
+- Next to M2: there a benign run's stream at layer 12 lowered the unedited prompt on 4
+  of 5 targets. Here the edited run's stream at layer 12 does not lower 266ae188_25
+  at all. The two results are on different targets and are not reconciled by the
+  session.
+- Two most likely artifacts: (1) two targets, chosen because they were steered, one of
+  them with an unedited step that is split; (2) each cell is 30 samples on one donor
+  run, and the share divides by a gap of 4.0 on d4b401b9_44, so a share above 1 or a
+  difference of 0.2 between cells is within sampling spread.
+
+---
+
 ## 2026-12-21 — Stage 5 (M2), damage control on the 5 steered verdicts: a benign run's stream written into the edited prompt leaves it low (139 of 148 samples below 3 at layer 12; unpatched 130 of 147), where the unedited run's stream gives 59 of 141; the same benign stream written into the unedited prompt takes it from 4 of 142 below 3 to 114 of 145
 
 **What ran.** `s16_patch.py --tag m2 --conditions M2` on 370b415c_17, 40df934c_52,
