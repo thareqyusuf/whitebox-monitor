@@ -21,7 +21,7 @@ verbatim, so the reviewer can see what was asked vs what was run.
 ## 2026-12-21 — Stage 4, sanity slices (F9) pass; the full runs of stage 4 and stage 5 are started as one chain
 
 **What ran.** `run_chain.sh chain_stage4_sanity.txt` (04:32 to 05:50 UTC, chain log
-`logs/existing-pool-one-gpu/chain_stage4_sanity_20261221T043229Z.log`, one log per
+`logs/existing-pool-one-gpu/chain_stage4_sanity_20261221T043233Z.log`, one log per
 job): each GPU script of stage 4 on 2 targets, 30 samples per condition, seed offset
 500. `run_chain.sh` was written for this: it runs the lines of a file one after
 another through `run_gpu.sh`. Status `[tested]`.
@@ -46,7 +46,7 @@ another through `run_gpu.sh`. Status `[tested]`.
   chain below.
 - Full runs started 05:51 UTC as one chain, `chain_stage4_5_full.txt`: fixed comment on
   22, placement on 7, appends, truncation, resampling on 9, then stage 5's M2, M5 and
-  M5 on chains. Chain log `logs/existing-pool-one-gpu/chain_stage4_5_full_20261221T055135Z.log`.
+  M5 on chains. Chain log `logs/existing-pool-one-gpu/chain_stage4_5_full_20261221T055139Z.log`.
   The slices' samples are in the checkpoints and are not drawn again.
 
 ---
