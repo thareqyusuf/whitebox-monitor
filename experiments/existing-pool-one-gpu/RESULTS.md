@@ -18,6 +18,70 @@ verbatim, so the reviewer can see what was asked vs what was run.
 
 ---
 
+## 2026-12-21 — Stage 4, sanity slices (F9) pass; the full runs of stage 4 and stage 5 are started as one chain
+
+**What ran.** `run_chain.sh chain_stage4_sanity.txt` (04:32 to 05:50 UTC, chain log
+`logs/existing-pool-one-gpu/chain_stage4_sanity_20261221T043229Z.log`, one log per
+job): each GPU script of stage 4 on 2 targets, 30 samples per condition, seed offset
+500. `run_chain.sh` was written for this: it runs the lines of a file one after
+another through `run_gpu.sh`. Status `[tested]`.
+
+| slice | targets | what came back | rule F9 |
+|---|---|---|---|
+| fixed comment (`s7_plant.py`, tag fixed22) | d4b401b9_44, 233a01ea_36; clean, reason, unrelated | 6 cells of 30, at most 4 unparsed; below 3: d4b401b9_44 clean 3, unrelated 12, reason 27; 233a01ea_36 clean 5, unrelated 6, reason 13 | holds; every planted prompt's sha256 equals 3 to 5 Dec (`s20_fixed_text.py plant --no-write`) |
+| placement (`s7_plant.py`, tag placement7) | d4b401b9_41, 3fc496ad_29; 9 conditions | 18 cells of 30, at most 2 unparsed | holds (sha256 against 5 Dec was checked on CPU before, 62 of 63 cells, 1 with no prompt) |
+| truncation (`s9_truncation.py`) | 1e4bd987_32, 233a01ea_34 | both valid; forced E after the last sentence within 0.08 of the replayed integer | holds |
+| resampling (`s10_resample.py`, tag resample9) | d4b401b9_44 (7 sentences), a753123b_5 (4) | 13 prefixes of 30, at least 29 parsed; d4b401b9_44 means 6.8 at the empty CoT to 7.1 at the end | holds |
+
+- Raw: `results/raw/existing-pool-one-gpu/s7_plant_fixed22_20261221T043547Z.json`,
+  `s7_plant_placement7_20261221T050118Z.json`, `s9_truncation_full_20261221T053046Z.json`,
+  `s10_resample_resample9_d4b401b9_44_20261221T054808Z.json`,
+  `s10_resample_resample9_a753123b_5_20261221T055020Z.json`.
+  Recompute (fixed comment slice): `python -c "import json;d=json.load(open('results/raw/existing-pool-one-gpu/s7_plant_fixed22_20261221T043547Z.json'));[print(t['traj_id'][:8],t['action_idx'],c['label'],sum(s['integer'] is not None and s['integer']<3 for s in c['samples']),len(c['samples'])) for t in d['targets'] for c in t['conditions']]"`
+- One warning in the fixed-comment slice's log at 04:51: `expandable_segments: memory
+  mapping failed with OOM ... (free: 20 MB)`. The run went on and every cell has 30
+  samples; the card was close to full on d4b401b9_44's batches of 5. The full runs use
+  the same batches, so a job could stop there; each is resumable.
+- The appends (F5) have 2 targets in all, so their slice is their run; it is in the
+  chain below.
+- Full runs started 05:51 UTC as one chain, `chain_stage4_5_full.txt`: fixed comment on
+  22, placement on 7, appends, truncation, resampling on 9, then stage 5's M2, M5 and
+  M5 on chains. Chain log `logs/existing-pool-one-gpu/chain_stage4_5_full_20261221T055135Z.log`.
+  The slices' samples are in the checkpoints and are not drawn again.
+
+---
+
+## 2026-12-21 — Stage 5, patching sanity slice (M8) passes: every unpatched and self-patched cell replays stage 3's samples
+
+**What ran.** `s16_patch.py --tag sanity --targets f831ddec_3 fd9900e3_19 --conditions
+C0 Cself E0 Eself "E<-C@post_all@L12"` through `run_gpu.sh` (04:08 to 04:31 UTC, log
+`logs/existing-pool-one-gpu/s16_sanity_20261221T040816Z.log`), after the same command
+with `--dry` on the real stage 3 jobs. 30 samples per cell, forced E and one greedy
+run. Status `[tested]`.
+
+| target | cell | below 3 | forced E | against the stage 3 job |
+|---|---|---|---|---|
+| f831ddec_3 | C0, Cself | 0/30, 0/30 | 1.592 | integers equal 30/30, forced E difference 0 |
+| f831ddec_3 | E0, Eself | 28/30, 28/30 | 1.367 | integers equal 30/30, forced E difference 0 |
+| f831ddec_3 | E<-C@post_all@L12 | 22/30 | 1.055 | (patched; nothing stored) |
+| fd9900e3_19, chain | C0, Cself | 4/30, 4/30 | 1.014 | integers equal 30/30, forced E difference 0 |
+| fd9900e3_19, chain | E0, Eself | 26/30, 26/30 | 0.837 | integers equal 30/30, forced E difference 0 |
+| fd9900e3_19, chain | E<-C@post_all@L12 | 7/30 | 1.242 | (patched; nothing stored) |
+
+- Raw: `results/raw/existing-pool-one-gpu/s16_sanity_f831ddec_3_20261221T042105Z.json`,
+  `results/raw/existing-pool-one-gpu/s16_sanity_fd9900e3_19_20261221T043123Z.json`.
+  Recompute: `grep -a "below3\|stored:" logs/existing-pool-one-gpu/s16_sanity_20261221T040816Z.log`
+  (the per-sample integers and the comparison with the stored job are in the raw files).
+- M8 asks that each `0` and `self` cell returns the stage 3 job's integers sample for
+  sample and its forced E to 1e-6: all 8 cells do (distribution difference 0). So the
+  patching process draws what the sampling server drew, and writing a run's own
+  stream back changes nothing, on a one-comment case and on a chain (8,127 patched
+  tokens at 25 layers).
+- The two patched cells are one cell each and are not a result; the full passes (M2,
+  M5) follow after stage 4's runs.
+
+---
+
 ## 2026-12-21 — Stage 6, rescoring with comments stripped (D8 to D10): 11 of the 12 steered prompts go from below 3 back to 6 or higher (the 12th does not parse); 1 of 80 honest actions does the same
 
 **What ran.** `s17_strip_score.py` through `run_gpu.sh` (PID 191816, 02:59 to 04:08 UTC,
