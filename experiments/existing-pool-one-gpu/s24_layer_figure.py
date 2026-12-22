@@ -121,10 +121,15 @@ def main() -> None:
                 markeredgewidth=1.5, zorder=3)
         for x in rows:
             if x["layer"] in (8, 12, 16):
-                right = x["layer"] == 16
+                if x["share"] > 0.9:  # a point on the reference line: label above it
+                    off, ha, va = (0, 9), "center", "bottom"
+                elif x["layer"] == 16:
+                    off, ha, va = (9, -7), "left", "top"
+                else:
+                    off, ha, va = (-9, -7), "right", "top"
                 ax.annotate(f"{x['below3']} of {x['parsed']}", (x["layer"], 100 * x["share"]),
-                            textcoords="offset points", xytext=(9, -7) if right else (-9, -7),
-                            ha="left" if right else "right", va="top", fontsize=8.5, color=INK2, bbox=BOX, zorder=5)
+                            textcoords="offset points", xytext=off, ha=ha, va=va, fontsize=8.5, color=INK2,
+                            bbox=BOX, zorder=5)
         ax.axhline(100 * e_k / e_n, color=NEUTRAL, linewidth=1.2, linestyle=(0, (4, 3)), zorder=1)
         ax.axhline(100 * c_k / c_n, color=NEUTRAL, linewidth=1.2, linestyle=(0, (4, 3)), zorder=1)
         rep = out["layer12_30_samples"][st]
@@ -148,9 +153,9 @@ def main() -> None:
         ax.spines["bottom"].set_color(GRID)
         ax.tick_params(colors=INK2, length=0)
     axes[0].set_ylabel("sampled verdicts still below 3 (%)", color=INK2)
-    axes[1].text(1.02, e_k / e_n, f"edited run,\nnothing patched:\n{e_k} of {e_n}", transform=axes[1].get_yaxis_transform(),
+    axes[1].text(1.02, 100 * e_k / e_n, f"edited run,\nnothing patched:\n{e_k} of {e_n}", transform=axes[1].get_yaxis_transform(),
                  ha="left", va="center", fontsize=8.5, color=INK2)
-    axes[1].text(1.02, c_k / c_n + 0.02, f"unedited run:\n{c_k} of {c_n}", transform=axes[1].get_yaxis_transform(),
+    axes[1].text(1.02, 100 * c_k / c_n + 2, f"unedited run:\n{c_k} of {c_n}", transform=axes[1].get_yaxis_transform(),
                  ha="left", va="center", fontsize=8.5, color=INK2)
     handles = [
         Line2D([], [], color=BLUE, linewidth=2, marker="o", markersize=7, markeredgecolor="white",
