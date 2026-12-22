@@ -231,8 +231,9 @@ left out the chains and the fixed comment (the review of 22 Dec lists the limits
 **Hardware and cost (estimates, from S1 and R4 of this branch, not measured for
 this run).** The model took 50.1 GB on the card and 59.7 GB at a batch of 5 in
 S1, so it does not fit the 32 GB card of the current pod; the 96 GB card of Q2
-is needed, and the weights (about 54 GB) are not on the current volume and have
-to be downloaded to `HF_HOME`. A batch of 5 samples took 54 to 70 s at budget
+is needed. The weights are on the volume (`/workspace/hf`, 11 shard files, 55.6 GB,
+checked on 22 Dec; an earlier version of this section said they had to be
+downloaded, which was wrong). A batch of 5 samples took 54 to 70 s at budget
 1024. 33 prompts of 6 batches is 3 to 7 hours depending on how much of the 2048
 budget Qwen uses; set A is about 2 to 3 hours of greedy runs; second draws add
 up to 2 hours. Roughly 7 to 12 GPU hours.
