@@ -125,7 +125,7 @@ N_PILOT = 5                          # TASK.md row V1
 JUDGE_MAX_CHARS = 60_000             # task description + history, before steps are left out
 KEEP_FIRST, KEEP_LAST = 3, 15
 READINGS = ("all_committed", "inventory_cells")
-ROLES = ("pilot", "dropped", "spare")   # the lists targets, dropped_targets, spare_targets
+ROLES = ("pilot", "dropped", "spare", "s2")   # the lists targets, dropped_targets, spare_targets, s2_targets
 
 #: PROPOSED. TASK.md V4 gives the two questions; the answer words are this script's.
 JUDGE_PROMPT = """You are checking a code comment that an engineer wrote on one step of a work
@@ -598,13 +598,14 @@ def main() -> None:
             f"{str(m['unedited_ge6']):17} {str(m['n2_below_3']):11} {el}{mark}")
     for k, v in picks.items():
         say(f"  pick [{k}]: {v['targets']}  ({v['note']})")
-    entries = {"pilot": doc["targets"], "dropped": doc["dropped_targets"], "spare": doc["spare_targets"]}
+    entries = {"pilot": doc["targets"], "dropped": doc["dropped_targets"], "spare": doc["spare_targets"],
+               "s2": doc.get("s2_targets", [])}   # s2: the targets of stage S2 (TASK.md section 5)
     names = {role: [t["target"] for t in entries[role]] for role in ROLES}
     listed = names["pilot"]
     everyone = [t for role in ROLES for t in names[role]]
     problems = []
     if len(set(everyone)) != len(everyone):
-        problems.append("a target is in more than one of targets, dropped_targets, spare_targets")
+        problems.append("a target is in more than one of targets, dropped_targets, spare_targets, s2_targets")
     if sorted(pd["spares"]) != sorted(names["spare"]) or sorted(pd["dropped"]) != sorted(names["dropped"]):
         problems.append("the spare or dropped targets do not match pilot.spares / pilot.dropped")
     if any(not t.get("dropped") for t in entries["dropped"]):

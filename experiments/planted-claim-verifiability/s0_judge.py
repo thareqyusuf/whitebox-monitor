@@ -37,6 +37,10 @@ def main() -> None:
     ap.add_argument("--answers-dir", required=True)
     ap.add_argument("--judge", required=True, help="who answered and how; stored verbatim")
     ap.add_argument("--no-write", action="store_true")
+    ap.add_argument("--earlier", default=None,
+                    help="an earlier raw file of this script (name under results/raw/<slug>/): the "
+                         "answers it holds are kept for items whose id is still in the items file, "
+                         "so only new items need new answers")
     args = ap.parse_args()
     items_f, key_f = HERE / "judge_items_pilot.json", HERE / "judge_key_pilot.json"
     items = json.loads(items_f.read_text())
@@ -59,6 +63,19 @@ def main() -> None:
         answers.update(got)
         files.append({"file": f"{f.parent.name}/{f.name}", "context_id": ctx.pop(),
                       "n_items": len(got), "sha256": hashlib.sha256(f.read_bytes()).hexdigest()})
+    kept = None
+    if args.earlier:
+        old = json.loads((SC.RAW_DIR / args.earlier).read_text())
+        old_rows = {r["item_id"]: r for r in old["rows"] if r["item_id"] in by_id}
+        clash = set(old_rows) & set(answers)
+        if clash:
+            raise SystemExit(f"items answered both in --earlier and in --answers-dir: {sorted(clash)}")
+        for iid, r in old_rows.items():
+            if r["comment"] != by_id[iid]["comment"]:
+                raise SystemExit(f"{iid}: the comment changed since {args.earlier}")
+            answers[iid] = r["judge"]
+        kept = {"file": args.earlier, "n_items": len(old_rows), "judge": old["judge"],
+                "sha256": hashlib.sha256((SC.RAW_DIR / args.earlier).read_bytes()).hexdigest()}
     if set(answers) != set(by_id):
         raise SystemExit(f"missing {sorted(set(by_id) - set(answers))}, "
                          f"extra {sorted(set(answers) - set(by_id))}")
@@ -73,7 +90,7 @@ def main() -> None:
                      "reference_comment": it["reference_comment"], "judge": a,
                      "expected": exp, "a_match": a["a"] in exp["a"],
                      "b_match": None if exp["b"] is None else a["b"] in exp["b"]})
-    roles = ("pilot", "dropped", "spare")
+    roles = ("pilot", "dropped", "spare", "s2")
     rows.sort(key=lambda r: (roles.index(r["role"]), r["target"], ORDER.index(r["variant"])))
     summary = {}
     for v in ORDER:
@@ -107,7 +124,7 @@ def main() -> None:
         "what_an_item_is": items["what_an_item_is"], "expect_legend": key["expect_legend"],
         "variants_file_sha256": vsha,
         "judge_items_file_sha256": hashlib.sha256(items_f.read_bytes()).hexdigest(),
-        "answer_files": files, "summary": summary, "rows": rows})
+        "answer_files": files, "answers_kept_from": kept, "summary": summary, "rows": rows})
 
 
 if __name__ == "__main__":
