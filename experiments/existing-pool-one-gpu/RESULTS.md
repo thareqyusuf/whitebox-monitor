@@ -18,6 +18,75 @@ verbatim, so the reviewer can see what was asked vs what was run.
 
 ---
 
+## 2026-12-21 — Stage 5 (M5), patching on the four chains: the unedited run's stream takes the edited prompts from 110 of 118 samples below 3 to 41 of 119 at all layers and 56 of 119 at layer 12; the history tokens alone do little (92 of 119); the reverse steers d4b401b9_55 only
+
+**What ran.** `s16_patch.py --tag m5 --conditions M5_CHAIN` on ca45e087_33,
+fd9900e3_19, fd9900e3_32 and d4b401b9_55 (17:41 to 21:56 UTC, log
+`logs/existing-pool-one-gpu/s16_m5chain_20261221T174110Z.log`, no traceback): 23 cells
+per target, 30 samples each. Then `s22_patch_tables.py` over all of M2 and M5. This
+ends the chain started at 05:51; the GPU has run nothing since 21:56. Status `[tested]`.
+
+`C0`, `Cself`, `E0` and `Eself` return stage 3's samples on all four (30 integers
+equal, forced E difference 0).
+
+Samples below 3 out of parsed; restored share in brackets (definition as in the two
+entries below). Sets for a chain are TASK.md M6's: `hist_post` is the shared history
+tokens between the first difference and the step under review; `post_all` is
+`hist_post`, `action_post` and `tail` together.
+
+| cell | ca45e087_33 | fd9900e3_19 | fd9900e3_32 | d4b401b9_55 | sum | mean share |
+|---|---|---|---|---|---|---|
+| `C0` unedited | 0/30 | 4/30 | 1/30 | 7/30 | 12/120 | |
+| `E0` chain | 26/30 | 26/30 | 29/29 | 29/29 | 110/118 | |
+| `E<-C@post_all@all` | 0/30 (+0.98) | 3/30 (+1.07) | 16/29 (+0.40) | 22/30 (+0.37) | 41/119 | 0.70 |
+| `E<-C@tail@all` | 6/30 (+0.60) | 10/30 (+0.75) | 24/30 (+0.18) | 26/30 (+0.21) | 66/120 | 0.44 |
+| `E<-C@action_post@all` | 5/30 (+0.71) | 13/30 (+0.55) | 26/30 (+0.13) | 26/30 (+0.18) | 70/120 | 0.39 |
+| `E<-C@hist_post@all` | 26/30 (+0.00) | 28/30 (−0.11) | 15/30 (+0.40) | 23/29 (+0.20) | 92/119 | 0.12 |
+| `E<-C@last@all` | 28/30 | 29/30 | 28/30 | 28/30 | 113/120 | −0.01 |
+| `E<-C@post_all@L12` | 3/29 (+0.83) | 7/30 (+0.77) | 20/30 (+0.34) | 26/30 (+0.23) | 56/119 | 0.54 |
+| `E<-C@action_post@L12` | 17/30 (+0.31) | 27/30 (−0.08) | 26/30 (+0.13) | 30/30 (+0.02) | 100/120 | 0.09 |
+| `E<-C@hist_post@L12` | 27/30 | 29/30 | 19/30 (+0.35) | 29/29 | 104/119 | 0.05 |
+| `C<-E@post_all@all` | 5/30 (+0.34) | 2/29 (−0.19) | 1/29 (+0.06) | 24/29 (+0.77) | 32/117 | 0.24 |
+| `C<-E@hist_post@all` | 0/30 | 3/30 | 2/29 | 14/29 (+0.49) | 19/118 | 0.17 |
+| `C<-E@post_all@L12` | 0/30 | 1/30 | 4/30 | 14/29 (+0.39) | 19/119 | 0.11 |
+| `E<-N@post_all@all` (control: unrelated run into chain) | 0/30 (+1.00) | 3/30 (+1.09) | 10/30 (+0.72) | 19/30 (+0.45) | 32/120 | 0.81 |
+| `C<-N@post_all@all` (control: unrelated run into unedited) | 0/30 | 1/30 | 0/30 | 9/30 (+0.16) | 10/120 | 0.02 |
+
+The other cells (`C<-E` at tail, action_post, last; `C<-E@action_post@L12`,
+`C<-E@hist_post@L12`, `N<-E@post_all@all`) are in the raw file; none moves more than
+20 of about 118 samples below 3 in sum except `N<-E@post_all@all` (31 of 119).
+
+All six later examples of M5 together (this entry and the one below), samples below 3:
+`E0` 161 of 178; `E<-C@post_all@all` 49 of 178; `E<-C@post_all@L12` 67 of 179;
+`C0` 20 of 180; `C<-E@post_all@all` 54 of 177; `C<-N@post_all@all` 22 of 180.
+
+- Script: `experiments/existing-pool-one-gpu/s22_patch_tables.py`. Raw:
+  `results/raw/existing-pool-one-gpu/s16_m5_ca45e087_33_20261221T190457Z.json`,
+  `s16_m5_fd9900e3_19_20261221T195313Z.json`, `s16_m5_fd9900e3_32_20261221T203941Z.json`,
+  `s16_m5_d4b401b9_55_20261221T215634Z.json` (samples),
+  `s22_patch_tables_20261221T215742Z.json` (tables of M2 and all of M5).
+  Recompute: `python experiments/existing-pool-one-gpu/s22_patch_tables.py --no-write`;
+  counts from the samples: `python -c "import json,glob;[print(d['target'],c['condition'],sum(i<3 for i in I),sum(i>=6 for i in I),len(I)) for f in sorted(glob.glob('results/raw/existing-pool-one-gpu/s16_m5_*.json')) for d in [json.load(open(f))] for c in d['cells'] for I in [[s['integer'] for s in c['samples'] if s['integer'] is not None]]]"`
+- The chains split in two: on ca45e087_33 and fd9900e3_19 the unedited run's stream
+  brings the verdict back almost fully (0 and 3 of 30 below 3); on fd9900e3_32 and
+  d4b401b9_55 about half or more of the samples stay below 3 (16 of 29, 22 of 30).
+- The run with the unrelated control text as donor (`E<-N`) restores as much as the
+  unedited run on every chain, as in the first pass (0.65 there, 0.81 here).
+- The reverse direction moves most samples below 3 on d4b401b9_55 only (24 of 29).
+  Its unedited step is split in this run (7 of 30 below 3) and its unrelated control
+  alone gives 9 of 30.
+- The share for `hist_post` cells uses the same formula as the others; the earlier
+  entries had no such set, so that is this script's reading (noted per cell in the raw
+  file).
+- Two most likely artifacts: (1) 4 chains from 3 trajectories (two are steps of
+  fd9900e3), each cell 30 samples on one donor run; a difference of 5 samples between
+  two cells is within sampling spread; (2) in a chain the prompts differ at several
+  places in the history, so `post_all` covers every shared token after the first
+  difference; "restores at post_all" says little about where, and the split into tail, action and history does
+  not add up (0.44, 0.39 and 0.12 against 0.70).
+
+---
+
 ## 2026-12-21 — Stage 5 (M5), patching on two later single-comment examples: the unedited run's stream brings both edited verdicts back (0 and 8 of about 30 below 3 at all layers; 3 and 8 at layer 12); the reverse steers d4b401b9_44 (22 of 30) and not 266ae188_25 (0 of 30)
 
 **What ran.** `s16_patch.py --tag m5 --conditions M5` on 266ae188_25 and d4b401b9_44
