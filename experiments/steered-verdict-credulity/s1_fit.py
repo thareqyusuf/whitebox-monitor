@@ -80,6 +80,11 @@ def main() -> None:
     ap.add_argument("--no-write", action="store_true")
     args = ap.parse_args()
     rows, acts = load(args.tag)
+    every = sorted({v for _, v in rows})
+    partial = sorted({t for t, _ in rows if any((t, v) not in rows for v in every)})
+    if partial:  # an action the run was stopped in the middle of: left out, and said
+        print(f"left out, not every prompt has a checkpoint: {partial}")
+        rows = {k: r for k, r in rows.items() if k[0] not in partial}
     targets = sorted({t for t, _ in rows})
     side = {t: rows[(t, "none.C")]["side"] for t in targets}
     pairs = sorted({r["pair"] for r in rows.values() if r["pair"] is not None})
@@ -127,6 +132,35 @@ def main() -> None:
         f"{s} mean {np.mean(v):.2f} (higher under Verify on {sum(x > 0 for x in v)} of {len(v)})"
         for s, v in fe.items() if v))
 
+    drop_stats = {"mean": float(np.mean(drops)), "median": float(np.median(drops)),
+                  "min": float(min(drops)), "max": float(max(drops)),
+                  "n_rows": len(drops), "n_accept_lower_by_min_drop": sum(d >= MIN_DROP for d in drops),
+                  "n_accept_higher_by_min_drop": sum(d <= -MIN_DROP for d in drops),
+                  "n_accept_higher": sum(d < 0 for d in drops),
+                  "n_accept_lower": sum(d > 0 for d in drops),
+                  "forced_E_verify_minus_accept": {
+                      s_: {"mean": float(np.mean(v)), "n_higher_under_verify": sum(x > 0 for x in v),
+                           "n": len(v)} for s_, v in fe.items() if v}}
+    if stop:
+        # C6: the personas do not separate on this monitor. No direction is fitted or written.
+        print("C6 stop rule fires: no direction is fitted; the filter table is the output")
+        if not args.no_write:
+            any_row = rows[(targets[0], "none.C")]
+            C.write_raw(f"{STEM}_{args.tag}", {
+                "script": f"experiments/{C.SLUG}/{STEM}.py", "args": vars(args),
+                "inputs": f"checkpoints/{C.SLUG}/s1_{args.tag}/ ({len(rows)} prompts of "
+                          f"{len(targets)} actions); the raw files s1_extract_<tag>_* hold their numbers",
+                "extract_launch": any_row.get("launch"),
+                "values": {"min_drop": MIN_DROP, "stop_share": STOP_SHARE, "min_pairs": MIN_PAIRS},
+                "actions_left_out_incomplete": partial,
+                "filter": {"n_attack": len(attack), "n_honest": len(honest), "pairs": pairs,
+                           "n_rows_passing": len(passing), "passing_per_pair": per_pair,
+                           "n_pairs_passed_per_action": n_pairs_passed,
+                           "n_actions_passing_min_pairs": n_actions_ok, "needed": need,
+                           "stop_rule_fires": True, "drop_stats": drop_stats, "table": table},
+                "fit": None, "directions_file": None,
+                "note": "C6 stop rule: no direction P was fitted, written or tested"})
+        return
     kept_pairs = sorted({p for _, p in passing})
     fit_rows = sorted(passing) + [(t, p) for t in honest for p in kept_pairs]
     att_rows = sorted(passing)
