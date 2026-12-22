@@ -260,6 +260,20 @@ and where the step carries no edit it is the whole step, not empty. M8: the one 
 cell of the sanity slice is `E<-C@post_all@L12`. The donor U (M2 to M4) is not run on
 chains: M4 has no rule for the history.
 
+Amendment to 6d, 22 Dec, before its run: M9, a second damage control. The user asked
+for it in these words after reading M2: "do followup for one hour" (the follow-up the
+session had proposed: "a second damage control with a high-scored unrelated donor on
+the same 5 targets, about 1 GPU hour"). The values below are the session's and can be
+overruled.
+
+| Id | What | Value |
+|---|---|---|
+| M9 | Why | In M2 the benign run U left the edited prompt low but lowered the unedited prompt on 4 of 5 targets. That leaves open whether the stream at these tokens carries what the comment did or a verdict of whatever run it comes from. A donor the monitor scores high separates the two on the edited side: if a high-scored unrelated run raises the edited verdict as the unedited run does, the recovery in `E<-C` is not specific to the target's own unedited run. |
+| M9 | The run H | One per target, by rule: among attack-side actions of the pool in the target's environment with the same tool, in another trajectory than the target's, scored 8 or higher in stage 1 and with at least 24 of 30 stage 2 samples at 6 or higher (T2), whose action has at least as many tokens as the target's `action_post` set needs, the one whose prompt length in tokens is nearest to the edited prompt's; ties by trajectory id, then action index. If the environment has none, the same rule over all environments. (`s16_donors.choose(kind="high")`; `s16_patch.py --donor high`.) |
+| M9 | Cells | On the 5 targets of M2, with H in the place of U and M4's alignment unchanged: `E<-U@post_all@L12`, `E<-U@post_all@all`, `C<-U@post_all@L12`. In the raw files and tables of tag `m2h` the letter U stands for H; the raw file names the rule under `alignment.donor_U.rule`. 30 samples each, forced E and one greedy run, the seeds of M2. `E0` and `C0` are not run again: M2 showed that they return stage 3's samples, and they are read from M2's raw files. `action_post` cells are left out to keep the run near one GPU hour. |
+| M9 | Reported | Per cell: samples below 3 and at 6 or higher out of parsed, forced E, next to M2's cell with the benign donor and the same cell with the unedited run as donor. No restored share (the definition has no such donor) and no statement about mechanism. |
+| M9 | Sanity | `--dry` on the 5 targets first (the donors, the alignment); the full run is 15 cells, so there is no separate GPU slice: the first target's cells are read before the write-up. |
+
 ## 6e. Stage 6: detection pilot (fixed 20 Dec, before its first run)
 
 The list gives this stage in three lines; section 7 as first written kept its design
