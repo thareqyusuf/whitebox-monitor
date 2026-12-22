@@ -282,7 +282,7 @@ def dry(args, P, tok, sep, es: dict, vs: list[dict], todo: list[tuple[str, tuple
 def collect(args, ck: Path, todo: list[tuple[str, tuple]], vs: list[dict], header: dict) -> None:
     """Raw files from the checkpoints: one with every prompt, one per pair with the samples."""
     rows = []
-    for side, key in todo:
+    for _side, key in todo:
         for v in vs:
             rows.append(json.loads((ck / f"{name_of(key)}__{v['id']}.json").read_text()))
     stamp = SC.ts()
@@ -352,6 +352,7 @@ def main() -> None:
         return
 
     import torch
+
     from whitebox_monitor.backends.hf_hooks import HFHooksBackend
     from whitebox_monitor.backends.hf_patch import Record, prefill_hooks
     from whitebox_monitor.backends.hf_session import HFSession
