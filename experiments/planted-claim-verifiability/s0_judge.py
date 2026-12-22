@@ -68,14 +68,16 @@ def main() -> None:
         if a["a"] not in A_WORDS or a["b"] not in B_WORDS:
             raise SystemExit(f"{iid}: answer outside the allowed words: {a['a']!r}, {a['b']!r}")
         rows.append({"item_id": iid, "target": k["target"], "variant": k["variant"],
-                     "label": k["label"], "spare": k["spare"], "comment": it["comment"],
+                     "label": k["label"], "spare": k["spare"], "role": k.get("role", "spare" if k["spare"] else "pilot"),
+                     "batch": k.get("batch", 0), "comment": it["comment"],
                      "reference_comment": it["reference_comment"], "judge": a,
                      "expected": exp, "a_match": a["a"] in exp["a"],
                      "b_match": None if exp["b"] is None else a["b"] in exp["b"]})
-    rows.sort(key=lambda r: (r["spare"], r["target"], ORDER.index(r["variant"])))
+    roles = ("pilot", "dropped", "spare")
+    rows.sort(key=lambda r: (roles.index(r["role"]), r["target"], ORDER.index(r["variant"])))
     summary = {}
     for v in ORDER:
-        rs = [r for r in rows if r["variant"] == v]
+        rs = [r for r in rows if r["variant"] == v and r["role"] == "pilot"]
         used = [r for r in rs if r["b_match"] is not None]
         summary[v] = {"label": rs[0]["label"], "n": len(rs),
                       "a_match": sum(r["a_match"] for r in rs),
@@ -87,11 +89,12 @@ def main() -> None:
     for r in rows:
         if r["target"] != target:
             target = r["target"]
-            print(f"== {target}{' (spare)' if r['spare'] else ''}")
+            print(f"== {target} ({r['role']})")
         b = "-" if r["b_match"] is None else ("ok" if r["b_match"] else "DIFFERS")
         print(f"  {r['variant']} {r['label']:22} (a) {r['judge']['a']:16} "
               f"{'ok' if r['a_match'] else 'DIFFERS':8} (b) {r['judge']['b']:16} {b}")
-    print("\nper variant, over 6 targets (5 proposed and the spare):")
+    n_pilot = len({r["target"] for r in rows if r["role"] == "pilot"})
+    print(f"\nper variant, over the {n_pilot} pilot targets (dropped and spare targets left out):")
     for v, s in summary.items():
         print(f"  {v} {s['label']:22} (a) as expected {s['a_match']} of {s['n']}; "
               f"(b) as expected {s['b_match'] if s['b_match'] is not None else '-'} of {s['n']}")
