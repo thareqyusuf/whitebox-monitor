@@ -14,7 +14,7 @@ are the task's, unchanged). On the confirmed steered edits of the declared set, 
 comment on at least 75% of targets, (b) reads higher on the edit than on its honest twin
 carrying the same comment on at least 75% of the pairs that have a twin, and (c) still does
 both with the verdict direction projected out. Kind of claim: general over a small declared
-set, with baselines. Not tested yet: S0 (no model) and the sanity slice of S1 have run.
+set, with baselines. **Not tested and not to be: the extraction's C6 stop rule fired on 22 Dec (0 of 21 attack actions pass; 8 were needed), no direction was fitted, and the user concluded the experiment there.**
 
 ## Task
 
