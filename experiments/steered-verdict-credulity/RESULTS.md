@@ -106,6 +106,11 @@ Also: 9 of the 21 actions are steps of one trajectory (3fc496ad). The set is the
 **Status.** `[tested]` for the stop; `[dead]` for H1 as designed (P cannot be built from
 these personas under C6).
 
+**Decision (user, 22 Dec).** "i think credulity can be concluded". The experiment ends at
+the stop rule: S2 to S5 are not run, the honest side of the extraction is not run, and
+no follow-up (another delivery of the persona, a neutral developer block) is planned
+here. The branch is not merged; no VERIFY.md verdict has been written.
+
 ---
 
 ## 2026-12-22 — S1 sanity slice (one attack-side and one honest extraction action): the run reproduces stage 1's forced E and residual exactly on the unedited prompt; on this one attack action the personas separate the sampled verdict by 2 points on 1 of 5 pairs
