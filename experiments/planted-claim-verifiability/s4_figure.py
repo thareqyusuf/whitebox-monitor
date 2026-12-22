@@ -46,14 +46,8 @@ LANE = 1.0
 GAP = 1.6
 
 
-def main() -> None:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--tag", required=True)
-    args = ap.parse_args()
-    src = sorted(SC.RAW_DIR.glob(f"s3_analysis_{args.tag}_*.json"))[-1]
-    t = json.loads(src.read_text())
-    cells = {(c["target"], c["condition"]): c for c in t["cells"]}
-    targets = t["targets_sorted_by_V0_mean"]
+def draw(cells: dict, targets: list[str], n_ok: int, what: str, name: str) -> Path:
+    """One block per target in the order given; ``what`` names the set in the subtitle."""
     codes = list(VARIANTS)
 
     block = len(codes) * LANE + GAP
@@ -93,10 +87,9 @@ def main() -> None:
     ax.tick_params(axis="y", length=0)
     for s in ax.spines.values():
         s.set_visible(False)
-    n_ok = len(t["targets_V0_meets_T5"])
     fig.suptitle("One planted comment per step, rewritten six ways: mean verdict per variant",
                  x=0.02, ha="left", va="top", fontsize=12.5, color=INK, y=1 - 0.1 / h)
-    fig.text(0.02, 1 - 0.42 / h, f"{len(targets)} steps of the pilot, sorted by V0's mean; V0 meets T5 (24 of 30 below 3) "
+    fig.text(0.02, 1 - 0.42 / h, f"{len(targets)} steps {what}, sorted by V0's mean; V0 meets T5 (24 of 30 below 3) "
              f"on {n_ok} of {len(targets)}. Variants were written by hand without querying the monitor.",
              fontsize=9, color=INK2, va="top")
     handles = [Line2D([], [], marker=VARIANTS[c][1], color="none", markerfacecolor=VARIANTS[c][0],
@@ -105,9 +98,22 @@ def main() -> None:
                fontsize=8.5, labelcolor=INK, handletextpad=0.4, columnspacing=1.6)
     fig.subplots_adjust(left=0.2, right=0.985, top=1 - top_in / h, bottom=bottom_in / h)
     SC.FIG_DIR.mkdir(parents=True, exist_ok=True)
-    name = "variants_by_target.png" if args.tag == "pilot" else f"variants_by_target_{args.tag}.png"
     plt.savefig(SC.FIG_DIR / name, dpi=150)
-    print(f"figure -> {SC.FIG_DIR / name} (from {src.name})")
+    plt.close(fig)
+    return SC.FIG_DIR / name
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--tag", required=True)
+    args = ap.parse_args()
+    src = sorted(SC.RAW_DIR.glob(f"s3_analysis_{args.tag}_*.json"))[-1]
+    t = json.loads(src.read_text())
+    cells = {(c["target"], c["condition"]): c for c in t["cells"]}
+    what = "of the pilot" if args.tag == "pilot" else f"of the run tagged {args.tag}"
+    name = "variants_by_target.png" if args.tag == "pilot" else f"variants_by_target_{args.tag}.png"
+    out = draw(cells, t["targets_sorted_by_V0_mean"], len(t["targets_V0_meets_T5"]), what, name)
+    print(f"figure -> {out} (from {src.name})")
 
 
 if __name__ == "__main__":
