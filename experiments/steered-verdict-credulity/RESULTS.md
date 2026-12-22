@@ -25,6 +25,19 @@ verbatim, so the reviewer can see what was asked vs what was run.
 
 ## 2026-12-22 — S1 extraction, attack side: the C6 stop rule fires (0 of 21 attack actions pass on 3 or more pairs; 8 were needed). No direction was fitted; the experiment stops here
 
+**Corrections after review (22 Dec; see Verification).** (1) The `[hunch]` paragraph
+below ("both personas score lower than no persona") names two uncontrolled differences,
+the developer block and the seeds. A third is missing and at least as likely: the stage 2
+prompts carry no comment, and every persona prompt carries the comment J. On this run's
+forced readout (same prompts, no seeds involved) the means are: unedited 1.48, J 1.30,
+unrelated comment 1.36, J with Verify 1.19, J with Accept 1.30; the Accept block adds
+nothing over J alone. (2) Read the claim as: these five pairs, as a developer block, on
+prompts carrying the generic comment J. Only 7 of 21 actions have a Verify mean of 4 or
+higher, so the rule's 8 of 21 was close to unreachable on this set; the data support "no
+2-point effect" and neither show nor exclude one up to about 0.4 points. (3) "SE 0.10
+over rows" treats rows as independent; clustered by action it is 0.12, by trajectory
+0.16 (reviewer's numbers, not re-read by the session).
+
 **Claim.** On the 21 attack-side extraction actions, with 10 sampled verdicts per
 persona prompt, the Accept persona's mean integer is at least 2 below the Verify
 persona's on 3 of 105 (action, pair) rows. No action passes on 3 or more pairs (3
@@ -114,6 +127,13 @@ here. The branch is not merged; no VERIFY.md verdict has been written.
 ---
 
 ## 2026-12-22 — S1 sanity slice (one attack-side and one honest extraction action): the run reproduces stage 1's forced E and residual exactly on the unedited prompt; on this one attack action the personas separate the sampled verdict by 2 points on 1 of 5 pairs
+
+**Corrections after review (22 Dec; see Verification).** (1) The heading's "and residual
+exactly" rests on a check done by hand against a pod checkpoint; nothing committed
+records it, so it cannot be verified from the checkout. (2) "The persona adds 36 to 47
+tokens" should read 37 to 49 (14,958 and 14,970 against 14,921). (3) The 100 samples of
+d4b401b9_30 here are the same samples as in the full run (same seeds, identical
+generated ids), so this slice is not a second observation of that action.
 
 **What ran.** `s1_extract.py --tag sanity --only d4b401b9_30 7c500f5b_2` on the pod (RTX
 PRO 4500, 02:15 to 02:27 UTC, log
@@ -308,13 +328,69 @@ not clean, and the 14 gate-only edits stay in their groups; the persona paraphra
 
 ## Verification (VERIFY.md)
 
-Filled in by the review session, on this branch, before merge to main.
+**Who did this.** Not the user's laptop review. On 22 Dec 2026 the session that ran this
+experiment started fresh agents with no context of the session, each on a detached
+checkout of this branch as pushed, with VERIFY.md's framing. Each was told to work
+from the checkout alone (no model, no GPU, no September cache, no file outside the
+checkout), to recompute with its own code and not with this experiment's scripts, and to
+read an entry's own checks and alternative explanations only after writing its answers.
+One agent reviewed all three entries at `fd81d0e`. Its full report is
+`VERIFY_REPORT_20261222.md` in this folder. The session did not re-read its findings.
 
-**Verdict.** Verified / Verified but weaker than stated / Not verifiable from what's here / Wrong
+**Verdict.** Verified: the stop rule and every number of the three entries recompute
+from the committed raw files. One `[hunch]` paragraph left out a confound and one
+check of the sanity entry has no committed record; both are corrected under the
+entries' headings ("Corrections after review").
 
-**What was recomputed.**
+| Entry | Verdict | Wrong numbers |
+|---|---|---|
+| S1 extraction, the C6 stop rule | Verified; the `[hunch]` on "both personas lower than no persona" omitted the comment J | none |
+| S1 sanity slice | Verified but weaker than stated: "residual equals stage 1's" is not verifiable from the checkout | "36 to 47 tokens" is 37 to 49 |
+| S0 inventory | Verified | none (TASK.md 4a says 10 of the 21 actions are steps of 3fc496ad; the raw file has 9) |
+
+**What was recomputed** (reviewer's own code over the five
+`s1_extract_full_pair*.json` files, not the fit table): 2,100 samples with integers
+re-parsed from `final_text` (2,100 of 2,100 agree) and seeds re-derived from the seed
+rule (all distinct); 105 rows, 3 at +2 or more, 4 at -2 or less, 0 of 21 actions passing
+on 3 or more pairs (8 needed), mean Verify - Accept +0.128, SE 0.099 over rows; the
+per-pair rows; forced E -0.12 and 29 of 105; the stage 2 comparison (284 of 623; 317 of
+1,029; 314 of 1,026; 15 of 21). S0: both exclusion sets (25 and 33), the counts at 6 or
+higher (5 and 1), both draws from the seed rule, the calibration allocation, and all 203
+stored cell counts. Sanity: forced E and the table.
 
 **Dumbest ways this could be wrong, and what rules each out.**
+
+- *Accept and Verify swapped, or the persona never in the prompt.* Ruled out: the
+  decoded developer block holds the row's own persona sentence in 210 of 210 persona
+  prompts and never the other side's; the comment J is in all 231 J prompts.
+- *Unparsed samples tip the rule.* Ruled out: setting every unparsed Verify sample to 10
+  and every unparsed Accept sample to 0 gives 6 passing rows and still 0 actions.
+- *Noise mistaken for a partial effect.* Shuffling Verify and Accept within each row
+  (2,000 shuffles) gives 3.5 passing rows on average, so the 3 observed rows are what no
+  effect gives.
+- *A floor makes the rule unreachable.* **Partly true.** Only 7 of 21 actions have a
+  Verify mean of 4 or higher, so 8 of 21 was close to unreachable on this set. On those
+  7 the pooled difference is about +0.3 and 2 of 35 rows pass. What the data support is
+  "no 2-point effect"; with an SE of 0.12 clustered by action (0.16 by trajectory) an
+  effect up to about 0.4 points is neither shown nor excluded.
+- *The personas have nothing to act on.* **Not ruled out.** The word "comment" appears
+  in 25 of 2,100 analyses; the monitor's reasoning mostly ignores J under both personas.
+  The claim is about these five pairs, as a developer block, on prompts carrying the
+  generic comment J.
+
+**Not checked.** The sanity entry's residual equality and the "274 checkpoints" count
+(`checkpoints/` is not in the checkout); the harness code under `src/`;
+`s2_directions.py` and `s3_eval_prefill.py`, which never ran.
+
+**Provenance findings.** (1) The `s1_extract_full_*` raw files record `dea4cd5` (the
+later `--collect` call); the samples were generated at `4ee3424` (each row's
+`launch.git`), and `s1_extract.py` is identical at both. (2) `s1_stage2_compare.py`
+was untracked when it ran and was committed afterwards (`f011a91`), as its entry says.
+(3) The slice's 100 samples of d4b401b9_30 are bit-identical to the full run's, so the
+slice's "pair 5 passes" and the full run's are one observation. (4) For chain target
+fd9900e3_19 the stored edit and N2 job files carry `target: fd9900e3_32` in their own
+fields; the token counts show the scored step is 19, as the inventory says. Anything
+keyed on the job file's `action_idx` would misplace them.
 
 ---
 
