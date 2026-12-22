@@ -207,6 +207,36 @@ def log_line(rec: dict) -> str:
     return s + f" {rec['n_prompt_tokens']} tok {rec['seconds']:.0f}s peak {rec['peak_gpu_gb']:.0f}GB"
 
 
+def flush(args, items: list[dict], in_path: Path, in_bytes: bytes, git_at_start: dict, prov: dict) -> None:
+    """Raw files for the finished prompts of groups a stopped run left unwritten.
+    The model record and the values are copied from a raw file the same run
+    (same tag) wrote, since no model is loaded here."""
+    ckpt = C.CKPT_DIR / f"s7_{args.tag}"
+    earlier = sorted(C.RAW_DIR.glob(f"s7_readouts_{args.tag}_*_{args.draw}_2*.json"))
+    if not earlier:
+        raise SystemExit("no raw file of this tag to copy the model record from")
+    src = json.loads(earlier[0].read_text())
+    for group in dict.fromkeys(it["group"] for it in items):
+        marker = ckpt / f"raw_written_{group}_{args.draw}.txt"
+        its = [it for it in items if it["group"] == group]
+        done = [it for it in its if (ckpt / f"{it['name'].replace(':', '_')}_{args.draw}.json").exists()]
+        if marker.exists() or not done:
+            continue
+        recs = [json.loads((ckpt / f"{it['name'].replace(':', '_')}_{args.draw}.json").read_text()) for it in done]
+        path = C.write_raw(f"s7_readouts_{args.tag}_{group}_{args.draw}", {
+            "script": f"experiments/{C.SLUG}/s7_readouts.py", "definition": __doc__,
+            "partial": {"reason": args.flush, "n_done": len(done), "n_in_group": len(its),
+                        "written_by": "--flush, no model loaded; model, values and git_at_start are "
+                                      "those of the run, copied from " + str(earlier[0].relative_to(C.REPO))},
+            "git_at_start": src["git_at_start"], "git_at_flush": git_at_start,
+            "inputs_raw": str(in_path), "inputs_raw_sha256": hashlib.sha256(in_bytes).hexdigest(),
+            "prompts_in_full": src["prompts_in_full"], "model": src["model"], "values": src["values"],
+            "september": prov, "forced_E_definition": Q.__doc__, "group": group,
+            "n_prompts": len(recs), "conditions": recs})
+        marker.write_text(str(path))
+        print(f"flushed {group}: {len(done)} of {len(its)}")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("inputs")
@@ -221,6 +251,8 @@ def main() -> None:
     ap.add_argument("--cases", nargs="*", help="cases by name (all three prompts)")
     ap.add_argument("--no-greedy", action="store_true")
     ap.add_argument("--dry", action="store_true", help="no model: build and check the prompts")
+    ap.add_argument("--flush", metavar="REASON", help="no model: write a raw file for every group that has "
+                    "finished prompts in the checkpoint folder but no raw file (a run stopped part way)")
     args = ap.parse_args()
     if args.set == "A" and args.n:
         raise SystemExit("set A draws no samples (F4): use --n 0")
@@ -257,6 +289,9 @@ def main() -> None:
         print(f"{len(items)} prompts checked (dry run, no model)")
         return
 
+    if args.flush:
+        flush(args, items, in_path, in_bytes, git_at_start, prov)
+        return
     assert os.environ.get("PYTORCH_CUDA_ALLOC_CONF", "").startswith("expandable_segments")
     import runner as R
     import torch
