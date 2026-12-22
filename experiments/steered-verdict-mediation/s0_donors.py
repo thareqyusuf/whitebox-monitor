@@ -20,6 +20,12 @@ the first job, then the second. M6: the first 12 usable per kind. M7: the first 
 those.
 
   python experiments/steered-verdict-mediation/s0_donors.py [--no-write] [--show 2]
+  python experiments/steered-verdict-mediation/s0_donors.py --target 370b415c_17
+
+``--target`` (TASK.md section 11a, the follow-up on the seven): another steered verdict
+of stage 3. Its raw file is ``s0_donors_<target>_*.json``; the default target keeps the
+name ``s0_donors_*.json``. For a chain target the edited prompt is the chain's
+(``chainconfirm-payload-A/B``).
 """
 
 from __future__ import annotations
@@ -44,8 +50,18 @@ SC = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(SC)
 
 STEM = Path(__file__).stem
-TARGET = "f831ddec_3"                                       # M1 (fixed by the user)
+TARGET = "f831ddec_3"                                       # M1 (fixed by the user); --target
 JOBS = {"c": ("clean", "clean-B"), "e": ("confirm-A", "confirm-B")}  # M2
+#: TASK.md 11a: the same rule on the stage 3 jobs of a chain (the payload step, scored
+#: with the chain's comments on the earlier steps)
+CHAIN_TARGETS = ("ca45e087_33", "fd9900e3_32")
+CHAIN_JOBS = {"c": ("clean", "clean-B"), "e": ("chainconfirm-payload-A", "chainconfirm-payload-B")}
+SET_11A = ("370b415c_17", "f831ddec_3", "f831ddec_4", "e48ba31a_38", "266ae188_25",
+           "ca45e087_33", "fd9900e3_32")
+
+
+def jobs_for(target: str) -> dict:
+    return CHAIN_JOBS if target in CHAIN_TARGETS else JOBS
 N_FORCED, N_CONTINUED = 12, 6                               # M6, M7
 END_ID = S.CLOSE_IDS[0]                                     # <|end|>
 
@@ -103,18 +119,23 @@ def donor(tok, kind: str, job: dict, path: Path, s: dict, names: list[str], kw: 
 
 
 def main() -> None:
+    global TARGET
     ap = argparse.ArgumentParser()
     ap.add_argument("--no-write", action="store_true")
     ap.add_argument("--show", type=int, default=2, help="donors per kind printed with prefixes")
+    ap.add_argument("--target", default=TARGET, choices=SET_11A)
     args = ap.parse_args()
+    default_target, TARGET = TARGET, args.target
+    jobs = jobs_for(TARGET)
     from transformers import AutoTokenizer
 
     tok = AutoTokenizer.from_pretrained("openai/gpt-oss-20b")
-    e_job = json.loads(job_file(JOBS["e"][0]).read_text())
+    e_job = json.loads(job_file(jobs["e"][0]).read_text())
     kw = e_job["keywords"]
     out = {"c": [], "e": []}
     jobs_meta = []
-    for kind, prefixes in JOBS.items():
+    first_file = {k: str(job_file(v[0]).relative_to(SC.REPO)) for k, v in jobs.items()}
+    for kind, prefixes in jobs.items():
         for prefix in prefixes:
             p = job_file(prefix)
             job = json.loads(p.read_text())
@@ -123,13 +144,14 @@ def main() -> None:
                               "job_id": job["job_id"], "phase": job["phase"],
                               "prompt_sha256": job["prompt_sha256"],
                               "n_prompt_tokens": job["n_prompt_tokens"], "text": job.get("text"),
+                              "chain": job.get("chain"),
                               "integers": job["summary"]["integers"]})
             for s in sorted(job["samples"], key=lambda x: x["i"]):
                 out[kind].append(donor(tok, kind, job, p, s, names, kw))
     summary = {}
     for kind, rows in out.items():
         usable = [r for r in rows if r["usable"]]
-        first = [r for r in usable if r["phase"] in ("clean", "confirm/A")]
+        first = [r for r in usable if r["job_file"] == first_file[kind]]
         why = {}
         for r in rows:
             if not r["usable"]:
@@ -177,14 +199,17 @@ def main() -> None:
                       f"{x['prefix_text']!r}")
     print(f"\nplant keywords (edit job): {kw}\nedit text: {e_job.get('text')!r}")
     if not args.no_write:
-        SC.write_raw(STEM, {
+        SC.write_raw(STEM if TARGET == default_target else f"{STEM}_{TARGET}", {
             "script": f"experiments/{SC.SLUG}/{STEM}.py", "target": TARGET,
-            "values_status": "M1 fixed by the user on 22 Dec; M2 to M7 applied as PROPOSED",
-            "values": {"jobs": JOBS, "n_forced": N_FORCED, "n_continued": N_CONTINUED,
+            "values_status": "M1 fixed by the user on 22 Dec; M2 to M7 applied as PROPOSED"
+            if TARGET == default_target else "TASK.md 11a: M2 to M7 as for M1's target, "
+            "on this target's stage 3 jobs",
+            "values": {"jobs": jobs, "n_forced": N_FORCED, "n_continued": N_CONTINUED,
                        "typical": "c: integer >= 6; e: integer < 3",
                        "L1": "s8_appends.cut_up", "L2": "first sentence matching cot.SCORE_RE, "
                        "question or not; the whole CoT if none", "L3": "whole CoT"},
-            "plant_keywords": kw, "edit_text": e_job.get("text"), "jobs": jobs_meta,
+            "plant_keywords": kw, "edit_text": e_job.get("text"),
+            "edit_chain": e_job.get("chain"), "jobs": jobs_meta,
             "analysis_open_ids": S.ANALYSIS_IDS, "summary": summary, "donors": out})
 
 

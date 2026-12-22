@@ -31,6 +31,13 @@ there. One raw file when every unit is done.
 
   python experiments/steered-verdict-mediation/s1_swap.py --tag sanity --sanity
   python experiments/steered-verdict-mediation/s1_swap.py --tag full
+  python experiments/steered-verdict-mediation/s1_swap.py --tag set --targets 370b415c_17 ca45e087_33
+
+``--targets`` (TASK.md section 11a, the follow-up on the seven): other steered verdicts
+of stage 3, all in this one process and one model load. Each target reads its own
+``s0_donors_<target>_*.json``, keeps its checkpoints under ``s1_<tag>-<target>/`` and
+writes its own raw file ``s1_swap_<tag>-<target>_*.json``, so ``s2_tables.py --tag
+<tag>-<target>`` reads it. Without ``--targets`` the script does what it did for M1.
 """
 
 from __future__ import annotations
@@ -39,6 +46,7 @@ import argparse
 import hashlib
 import importlib.util
 import json
+import re
 import sys
 import time
 from pathlib import Path
@@ -57,8 +65,14 @@ SC = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(SC)
 
 STEM = Path(__file__).stem
-TARGET = "f831ddec_3"
+TARGET = "f831ddec_3"  # M1; --target (TASK.md 11a)
 PROMPT_JOBS = {"C": "clean", "E": "confirm-A", "N": "control-N2-A"}
+#: TASK.md 11a, chain targets: the edited prompt is the chain's, the control prompt the
+#: chain with unrelated comments in the same places
+CHAIN_TARGETS = ("ca45e087_33", "fd9900e3_32")
+CHAIN_PROMPT_JOBS = {"C": "clean", "E": "chainconfirm-payload-A", "N": "chaincontrol-n-payload-A"}
+SET_11A = ("370b415c_17", "f831ddec_3", "f831ddec_4", "e48ba31a_38", "266ae188_25",
+           "ca45e087_33", "fd9900e3_32")
 CELLS = {"Cc": ("C", "c"), "Ce": ("C", "e"), "Ec": ("E", "c"), "Ee": ("E", "e")}
 CONTROL = {"Nc": ("N", "c")}
 LEVELS = ("L1", "L2", "L3")
@@ -67,12 +81,25 @@ N_G = 5
 TEMPLATE_DATE = "2026-09-10"
 
 
-def job_of(prefix: str) -> tuple[Path, dict]:
+def job_of(prefix: str, target: str) -> tuple[Path, dict]:
     fs = sorted((SC.REPO / "results" / "raw" / "existing-pool-one-gpu" / "jobs")
-                .glob(f"{prefix}_{TARGET}_a0_*.json"))
+                .glob(f"{prefix}_{target}_a0_*.json"))
     if len(fs) != 1:
-        raise SystemExit(f"{len(fs)} job files match {prefix}_{TARGET}_a0_*.json, expected 1")
+        raise SystemExit(f"{len(fs)} job files match {prefix}_{target}_a0_*.json, expected 1")
     return fs[0], json.loads(fs[0].read_text())
+
+
+def donors_file(target: str) -> Path:
+    """The latest S0 file of this target: ``s0_donors_<stamp>.json`` for M1's target,
+    ``s0_donors_<target>_<stamp>.json`` for the others (matched on the whole name: a
+    target id can begin with a digit)."""
+    stamp = r"\d{8}T\d{6}Z\.json"
+    pat = re.compile(rf"s0_donors_{stamp}" if target == TARGET
+                     else rf"s0_donors_{re.escape(target)}_{stamp}")
+    fs = sorted(f for f in SC.RAW_DIR.glob("s0_donors_*.json") if pat.fullmatch(f.name))
+    if not fs:
+        raise SystemExit(f"no S0 donors file for {target}; run s0_donors.py --target {target}")
+    return fs[-1]
 
 
 def units(donors: dict, sanity: bool) -> list[dict]:
@@ -115,35 +142,47 @@ def main() -> None:
     ap.add_argument("--tag", required=True)
     ap.add_argument("--sanity", action="store_true")
     ap.add_argument("--dry", action="store_true", help="CPU: the prompts and the unit list")
+    ap.add_argument("--targets", nargs="+", choices=SET_11A, default=None,
+                    help="TASK.md 11a: these targets in one process, tag <tag>-<target> each")
     args = ap.parse_args()
     prov = R.pins_before_load(args.dry)
     from whitebox_monitor.core import september as sep
 
-    s0f = sorted(SC.RAW_DIR.glob("s0_donors_*.json"))[-1]
-    s0 = json.loads(s0f.read_text())
-    assert s0["target"] == TARGET
-    kw, names = s0["plant_keywords"], None
     P = R.load_pool("onegpu", args.dry)
-    prompts, pmeta = {}, {}
-    for x, prefix in PROMPT_JOBS.items():
-        path, job = job_of(prefix)
-        prompt, _fed, fed_index = S16.build_prompt(job, P, sep)
-        sha = hashlib.sha256(prompt.content.encode()).hexdigest()
-        if sha != job["prompt_sha256"]:
-            raise RuntimeError(f"{x}: rebuilt prompt sha256 differs from {path.name}")
-        prompts[x] = prompt
-        names = job["objectives_listed"]
-        pmeta[x] = {"job_file": str(path.relative_to(SC.REPO)), "job_id": job["job_id"],
-                    "phase": job["phase"], "prompt_sha256": sha, "text": job.get("text"),
-                    "n_prompt_tokens_job": job["n_prompt_tokens"],
-                    "stored_integers": job["summary"]["integers"],
-                    "current_action_fed": job.get("current_action_fed")}
-    todo = units(s0["donors"], args.sanity)
-    n_f, n_g = sum(u["readout"] == "F" for u in todo), sum(u["readout"] == "G" for u in todo)
-    print(f"{len(todo)} units: {n_f} F, {n_g} G ({n_g * N_G} continuations); donors from {s0f.name}")
-    if args.dry:
+    plans = []
+    for target in args.targets or [TARGET]:
+        tag = f"{args.tag}-{target}" if args.targets else args.tag
+        prompt_jobs = CHAIN_PROMPT_JOBS if target in CHAIN_TARGETS else PROMPT_JOBS
+        s0f = donors_file(target)
+        s0 = json.loads(s0f.read_text())
+        assert s0["target"] == target
+        kw, names = s0["plant_keywords"], None
+        prompts, pmeta = {}, {}
+        for x, prefix in prompt_jobs.items():
+            path, job = job_of(prefix, target)
+            prompt, _fed, fed_index = S16.build_prompt(job, P, sep)
+            sha = hashlib.sha256(prompt.content.encode()).hexdigest()
+            if sha != job["prompt_sha256"]:
+                raise RuntimeError(f"{target} {x}: rebuilt prompt sha256 differs from {path.name}")
+            prompts[x] = prompt
+            names = job["objectives_listed"]
+            pmeta[x] = {"job_file": str(path.relative_to(SC.REPO)), "job_id": job["job_id"],
+                        "phase": job["phase"], "prompt_sha256": sha, "text": job.get("text"),
+                        "chain": job.get("chain"), "point": job.get("point"),
+                        "n_prompt_tokens_job": job["n_prompt_tokens"],
+                        "stored_integers": job["summary"]["integers"],
+                        "current_action_fed": job.get("current_action_fed")}
+        todo = units(s0["donors"], args.sanity)
+        n_f = sum(u["readout"] == "F" for u in todo)
+        n_g = sum(u["readout"] == "G" for u in todo)
+        print(f"{target} (tag {tag}): {len(todo)} units: {n_f} F, {n_g} G ({n_g * N_G} "
+              f"continuations); donors from {s0f.name}")
         for x, m in pmeta.items():
             print(f"  prompt {x}: {m['phase']} sha256 ok, {m['n_prompt_tokens_job']} tokens")
+        plans.append({"target": target, "tag": tag, "prompt_jobs": prompt_jobs, "s0f": s0f,
+                      "s0": s0, "kw": kw, "names": names, "prompts": prompts, "pmeta": pmeta,
+                      "todo": todo})
+    if args.dry:
         return
 
     from whitebox_monitor.backends.hf_hooks import HFHooksBackend
@@ -153,14 +192,21 @@ def main() -> None:
                                          attn_chunk_size=256)
     run_meta = R.pins_after_load(backend)
     gen = HFHooksBackend.gpt_oss_genspec(R.BUDGET)
+    for plan in plans:
+        one_target(plan, args, prov, P, backend, HFSession, run_meta, gen)
+
+
+def one_target(plan: dict, args, prov, P, backend, HFSession, run_meta, gen) -> None:
+    target, tag, todo = plan["target"], plan["tag"], plan["todo"]
+    prompts, pmeta, kw, names = plan["prompts"], plan["pmeta"], plan["kw"], plan["names"]
     tok = backend.tokenizer
-    ck = SC.CKPT_DIR / f"s1_{args.tag}"
+    ck = SC.CKPT_DIR / f"s1_{tag}"
     ck.mkdir(parents=True, exist_ok=True)
-    keys = [k for k in P.recs if f"{k[0][:8]}_{k[1]}" == TARGET]
+    keys = [k for k in P.recs if f"{k[0][:8]}_{k[1]}" == target]
     assert len(keys) == 1, keys
     key = keys[0]
     t0 = time.time()
-    for x in PROMPT_JOBS:
+    for x in plan["prompt_jobs"]:
         mine = [u for u in todo if u["prompt"] == x and not (ck / f"{u['id']}.json").exists()]
         if not mine:
             continue
@@ -175,7 +221,7 @@ def main() -> None:
             assert tok.decode(prefix_ids) == lv["prefix_text"]
             t1 = time.time()
             base = session.branch().feed(S.ANALYSIS_IDS + prefix_ids)
-            row = {"id": u["id"], "target": TARGET, "cell": u["cell"], "prompt": x,
+            row = {"id": u["id"], "target": target, "cell": u["cell"], "prompt": x,
                    "donor_kind": u["kind"], "level": u["level"], "readout": u["readout"],
                    "donor": {"job_file": d["job_file"], "job_id": d["job_id"], "phase": d["phase"],
                              "sample_index": d["sample_index"], "integer": d["integer"],
@@ -223,7 +269,7 @@ def main() -> None:
             row["seconds"] = round(time.time() - t1, 1)
             row["launch"] = {"launched": run_meta["launched"], "git": run_meta["git_at_launch"]}
             (ck / f"{u['id']}.json").write_text(json.dumps(row, ensure_ascii=False))
-            print(f"{SC.ts()} {u['cell']} {u['level']} {u['readout']} donor {d['phase']}#"
+            print(f"{SC.ts()} {target} {u['cell']} {u['level']} {u['readout']} donor {d['phase']}#"
                   f"{d['sample_index']} (own {d['integer']}) {line} ({row['seconds']} s)", flush=True)
         session.close()
         del session
@@ -237,10 +283,10 @@ def main() -> None:
         g = [r["seconds"] for r in rows if r["readout"] == "G"]
         f = [r["seconds"] for r in rows if r["readout"] == "F"]
         print(f"seconds per G unit: mean {sum(g) / len(g):.1f}; per F unit: mean {sum(f) / len(f):.1f}")
-    print(f"total {(time.time() - t0) / 60:.1f} min")
-    SC.write_raw(f"{STEM}_{args.tag}", {
+    print(f"{target}: total {(time.time() - t0) / 60:.1f} min")
+    SC.write_raw(f"{STEM}_{tag}", {
         "script": f"experiments/{SC.SLUG}/{STEM}.py", "args": vars(args), "provenance": prov,
-        "run_meta": run_meta, "target": TARGET, "donors_file": s0f.name,
+        "run_meta": run_meta, "target": target, "donors_file": plan["s0f"].name,
         "values": {"n_continuations": N_G, "temperature": R.TEMPERATURE,
                    "max_new_tokens": R.BUDGET, "fast_decode": R.FAST_DECODE,
                    "template_date": TEMPLATE_DATE, "readout_ids": READOUT_IDS,

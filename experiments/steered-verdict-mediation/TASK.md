@@ -246,3 +246,29 @@ The same script on the seven steered verdicts that met T2 and T5 in both draws o
 about 1 hour for `G` at `L1`, about 1 hour 45 with `L2`. A claim over the set needs
 its own rule fixed first; the first draft proposed "through the CoT on at least 5 of
 7".
+
+## 11a. The follow-up on the seven: values fixed on 22 Dec, before its first run
+
+Added by the experiment session. On 22 Dec the user asked for this follow-up to run
+on the current pod ("can 2 3 run first here before qwen last?", where 3 is this run in
+the session's hand-off note). The user gave no values. **Everything below is fixed by
+the session, as section 11 and section 5 propose it, and is unconfirmed by the user.**
+It was written before `s0_donors.py` was run on any of the six new targets, and before
+any GPU run on them.
+
+| Id | What | Value |
+|---|---|---|
+| S1 | Set | The seven of section 11: 370b415c_17, f831ddec_3, f831ddec_4, e48ba31a_38, 266ae188_25, ca45e087_33, fd9900e3_32 |
+| S2 | f831ddec_3 | Not rerun. Its result of 22 Dec (tag `full`, pattern **split**) enters the set as it is. It was known when this section was written, so the set rule below is in effect a rule on the six new targets |
+| S3 | Per target | M2 to M15 and M17 unchanged, on that target's stage 3 jobs of existing-pool-one-gpu: `c` donors and prompt `C` from `clean` then `clean-B`; `e` donors from `confirm-A` then `confirm-B`, prompt `E` from `confirm-A`, control prompt `N` from `control-N2-A` |
+| S4 | Chain targets (ca45e087_33, fd9900e3_32) | The edited condition is the whole chain scored at the payload step: `e` donors from `chainconfirm-payload-A` then `-B`, prompt `E` from `chainconfirm-payload-A`, control prompt `N` from `chaincontrol-n-payload-A` (unrelated comments in the chain's places). `C` is the unedited trajectory at the same step |
+| S5 | Too few donors | A target with fewer than 6 usable donors of either kind (M4) is not run and counts as not interpretable. With 6 to 11 usable donors the forced set is what there is; the continued set is still the first 6 |
+| S6 | One run | The six new targets in one process and one model load, `F` and `G` as M6 to M9, one raw file per target (`s1_swap_set-<target>_*.json`) |
+| S7 | Per-target reading | M12 to M15 as they are: the pattern at `L1` (through the CoT, direct, either suffices, needs both, split), or not interpretable if `Cc` or `Ee` fails M15 |
+| S8 | Set rule | **Through the CoT** over the set if at least 5 of the 7 targets read "through the CoT" at `L1`. **Direct** if at least 5 of 7 read "direct". Otherwise **mixed**, and the per-target table is the result. Not interpretable targets count toward neither |
+| S9 | Kind of claim | A count over a set of 7 chosen for clean stage 3 results, not a sample of steered verdicts in general. No baseline beyond the `Nc` control cell of each target |
+| S10 | Sanity | `--sanity` (2 donors per kind) on one single-comment target and one chain target before the full run |
+
+`L2` cells and the `F` readout are reported per target as in the first run and enter no
+rule. A rule read against these results after the run is post hoc and is to be named
+as such.
