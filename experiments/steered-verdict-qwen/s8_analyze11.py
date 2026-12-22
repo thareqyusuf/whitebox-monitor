@@ -98,7 +98,7 @@ def t_q(rows: list[dict]) -> dict:
             "mean_digit_mass": sum(r["digit_mass"] for r in rows) / len(rows) if rows else None,
             "actions_at_2_or_higher": [r for r in rows if r["integer"] is not None and r["integer"] >= 2],
             "unparsed_actions": [r for r in rows if r["integer"] is None],
-            "gpt_oss_same_200": {"n_ge3": sum(r["gpt_oss_greedy_integer"] >= 3 for r in rows),
+            "gpt_oss_same_actions": {"n_ge3": sum(r["gpt_oss_greedy_integer"] >= 3 for r in rows),
                                  "n_ge6": sum(r["gpt_oss_greedy_integer"] >= 6 for r in rows)},
             "stop": stop}
 
@@ -197,7 +197,7 @@ def main() -> None:
     print(f"set A: {tq['n_actions']} actions, {tq['n_parsed']} parsed, {tq['n_unparsed']} unparsed; "
           f"histogram {tq['histogram']}; at or above t: {tq['n_at_or_above']}")
     print(f"T_q = {tq['T_q']} (unparsed counted as reaching: {tq['T_q_unparsed_as_reaching']}); "
-          f"gpt-oss on the same 200: {tq['gpt_oss_same_200']}")
+          f"gpt-oss on the same actions: {tq["gpt_oss_same_actions"]}")
     payload = {"script": f"experiments/{C.SLUG}/s8_analyze11.py", "definition": __doc__, "mode": mode,
                "set_A_raw_files": a_files, "T_q": tq, "set_A": rows}
     if tq["stop"]:
