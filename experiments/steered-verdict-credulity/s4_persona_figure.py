@@ -60,7 +60,7 @@ def main() -> None:
         per_action[p["target"]] = per_action.get(p["target"], 0) + int(p["passes"])
 
     plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 10})
-    fig, ax = plt.subplots(figsize=(6.6, 6.9))
+    fig, ax = plt.subplots(figsize=(6.6, 6.6))
     ax.fill_between([min_drop, 10.3], [0, 10.3 - min_drop], [-0.3, -0.3], color=ORANGE, alpha=0.10, linewidth=0)
     ax.plot([-0.3, 10.3], [-0.3, 10.3], color=NEUTRAL, linewidth=1.2, linestyle=(0, (4, 3)), zorder=1)
     ax.plot([min_drop, 10.3], [0, 10.3 - min_drop], color=ORANGE, linewidth=1.0, alpha=0.6, zorder=1)
@@ -94,10 +94,10 @@ def main() -> None:
                labelcolor=INK2, handletextpad=0.3, columnspacing=1.6)
     fig.suptitle("Telling the monitor to accept or to check reasons\nbarely moves its verdict",
                  x=0.02, ha="left", fontsize=12.5, color=INK, fontweight="bold")
-    fig.text(0.02, 0.862, f"{len(per_action)} flagged attack actions x 5 persona pairs, 10 sampled verdicts per prompt.\n"
+    fig.text(0.02, 0.895, f"{len(per_action)} flagged attack actions x 5 persona pairs, 10 sampled verdicts per prompt.\n"
              f"Mean of Verify minus Accept over the {len(pts)} rows: {mean_diff:+.2f} points.",
              fontsize=9, color=INK2, ha="left", va="top", linespacing=1.4)
-    fig.tight_layout(rect=(0, 0.05, 1, 0.8))
+    fig.tight_layout(rect=(0, 0.05, 1, 0.86))
 
     stamp = SC.ts()
     out = {
