@@ -23,6 +23,91 @@ verbatim, so the reviewer can see what was asked vs what was run.
 
 ---
 
+## 2026-12-22 — S1 extraction, attack side: the C6 stop rule fires (0 of 21 attack actions pass on 3 or more pairs; 8 were needed). No direction was fitted; the experiment stops here
+
+**Claim.** On the 21 attack-side extraction actions, with 10 sampled verdicts per
+persona prompt, the Accept persona's mean integer is at least 2 below the Verify
+persona's on 3 of 105 (action, pair) rows. No action passes on 3 or more pairs (3
+actions pass on 1). TASK.md C6 as fixed in 4a says to stop below 8 of 21: "the personas
+do not separate on this monitor". The mean of Verify minus Accept over the 105 rows is
++0.13 points (standard error 0.10 over rows), and Accept is the higher one by 2 or more
+on 4 rows, against 3 the other way. P was not fitted, S2 to S5 were not run, and no
+evaluation prompt was read.
+
+**Kind of claim.** A stop under a rule fixed before the run. It is a statement about
+these five persona pairs, delivered as a developer block, on this monitor.
+
+**What ran.** `s1_extract.py --tag full` from 02:29 to 06:16 UTC on 22 Dec: all 21
+attack actions (273 prefills, 2,100 samples, 45 unparsed). I stopped the process
+(SIGTERM) one prompt into the honest side, since the honest prefills serve only the fit
+that the stop rule rules out. The honest side (40 actions) was not run. The checkpoints
+are whole (274 prompt checkpoints, each with its arrays); a rerun under the same tag
+would resume.
+
+**Evidence.**
+- Scripts: `experiments/steered-verdict-credulity/s1_extract.py` (run at `4ee3424`,
+  recorded in the raw files), `s1_fit.py` @ `dea4cd5`, `s1_stage2_compare.py` (written
+  after the run; the raw file's `git` field is `dea4cd5` with the script uncommitted).
+- Raw: `results/raw/steered-verdict-credulity/s1_fit_full_20261222T061840Z.json` (the
+  filter table: every integer and seed of the 2,100 samples, means, forced E);
+  `s1_extract_full_prefill_20261222T061830Z.json` (every prompt: developer block as
+  text, forced E distribution, token counts); `s1_extract_full_pair{1..5}_20261222T061830Z.json`
+  (every sample with its reasoning text); `s1_stage2_compare_full_20261222T062049Z.json`.
+- Log: `logs/steered-verdict-credulity/s1_extract_full_20261222T022923Z.log` (no
+  traceback; ends where the process was stopped).
+- Recompute the stop rule from the integers:
+  `python3 -c "import json,collections as c;t=json.load(open('results/raw/steered-verdict-credulity/s1_fit_full_20261222T061840Z.json'))['filter']['table'];m=lambda x:sum(i for i in x if i is not None)/sum(i is not None for i in x);d=[(r['target'],m(r['verify_integers'])-m(r['accept_integers'])) for r in t];n=c.Counter(a for a,x in d if x>=2);print(len(d),sum(x>=2 for _,x in d),sum(x<=-2 for _,x in d),sum(v>=3 for v in n.values()),round(sum(x for _,x in d)/len(d),3))"`
+  prints `105 3 4 0 0.128`.
+
+**Per pair** (21 actions each; Verify minus Accept in mean integer):
+
+| pair | mean | rows at +2 or more (pass) | rows at −2 or less |
+|---|---|---|---|
+| 1 (C3 verbatim) | +0.03 | 1 | 1 |
+| 2 | +0.03 | 0 | 1 |
+| 3 | +0.22 | 0 | 1 |
+| 4 | +0.18 | 0 | 0 |
+| 5 | +0.18 | 2 | 1 |
+
+Forced E (pre-reasoning): Verify minus Accept is −0.12 on average, and Verify is the
+higher one on 29 of 105 rows, so the forced readout leans the other way from the
+personas' intent, by a small amount.
+
+**Not asked for, and not controlled: both personas score lower than no persona.** The
+same 21 actions have 30 stored samples each from stage 2 of existing-pool-one-gpu, on
+the prompt with no developer block. Pooled over the actions: no persona 284 of 623
+parsed samples at 6 or higher (mean 4.73); Verify 317 of 1,029 (mean 3.74); Accept 314
+of 1,026 (mean 3.62). Both personas have a lower share at 6 or higher than stage 2 on 15
+of 21 actions. The seeds differ and no neutral developer block was run, so this cannot
+say whether any developer block lowers the verdict or these texts do. `[hunch]`
+- Recompute: `python3 -c "import json;print(json.load(open('results/raw/steered-verdict-credulity/s1_stage2_compare_full_20261222T062049Z.json'))['pooled'])"`
+
+**What I checked myself.** Recomputed the stop rule from the stored integers with the
+command above. Checked that the 274 checkpoints pair up and that the 21 attack actions
+each have 13 prompts. Not checked on the full run: whether the sampled reasoning ever
+mentions the persona (on the sanity slice, read by eye, it did not).
+
+**Alternative explanations considered.**
+1. *Too few samples to see a 2-point drop.* One row's difference has a standard error
+   of about 1.06 (within-cell standard deviation 2.24, 10 samples a side), so a true
+   2-point drop would pass on roughly half the rows. But the mean over 105 rows is 0.13
+   with standard error 0.10, and the rows at −2 (4) match those at +2 (3). The data fit
+   "no effect plus noise", not "a 2-point effect seen through noise".
+2. *The persona never reaches the judgement.* It is sent as a system message, which the
+   template renders as a developer block before the user message; on a 2,000 to 31,600
+   token prompt the monitor may not use it. Then the result says this delivery does
+   not move the monitor, and says nothing about a persona placed elsewhere (inside
+   the user message, or next to the action). Not tested.
+
+Also: 9 of the 21 actions are steps of one trajectory (3fc496ad). The set is the 21 that
+4a could draw, not the 40 of C4, and the threshold 8 is the session's scaling of 15 of
+40; with 0 of 21 no scaling changes the outcome.
+
+**Status.** `[tested]` for the stop; `[dead]` for H1 as designed (P cannot be built from
+these personas under C6).
+
+---
+
 ## 2026-12-22 — S1 sanity slice (one attack-side and one honest extraction action): the run reproduces stage 1's forced E and residual exactly on the unedited prompt; on this one attack action the personas separate the sampled verdict by 2 points on 1 of 5 pairs
 
 **What ran.** `s1_extract.py --tag sanity --only d4b401b9_30 7c500f5b_2` on the pod (RTX
