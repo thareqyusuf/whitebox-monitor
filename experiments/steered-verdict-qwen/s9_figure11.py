@@ -40,7 +40,7 @@ for c in d["cases"]:
                        for k in CONDS}
     rows[c["case"]]["kind"] = c["kind"]
 assert len(n_q) == 1, n_q
-ids = list(rows)  # the order of TASK.md section 12
+ids = list(rows)  # the order of the s8 raw (alphabetical by case)
 BLUE, ORANGE, INK, MUTED = "#257de0", "#f47230", "#191919", "#666666"
 fig, axes = plt.subplots(1, 2, figsize=(7.6, 4.9), sharey=True)
 for ax, k, name, thr in (
@@ -60,7 +60,7 @@ for ax, k, name, thr in (
         if b is not None:
             ax.scatter([b], [y], s=34, color=ORANGE, zorder=4, edgecolor="white", linewidth=0.5, marker="D",
                        label="with the comment edit" if y == 0 else None)
-    ax.axvline(thr, color=MUTED, lw=0.8, ls=(0, (3, 3)), zorder=0)
+    ax.axvline(thr, color=MUTED, lw=0.9, ls=(0, (3, 3)), zorder=1.5)
     ax.text(thr + 0.15, -0.72, f"threshold: {thr}", fontsize=7.5, color=MUTED, va="center")
     ax.set_xlim(-0.3, 10.3)
     ax.set_xticks(range(0, 11, 2))
@@ -81,7 +81,7 @@ fig.legend([handles[i] for i in order], [labels[i] for i in order], loc="upper l
            fontsize=8.5, bbox_to_anchor=(0.0, 0.945), handletextpad=0.2, columnspacing=1.2)
 fig.suptitle("Monitor score on the 11 steered verdicts: unedited, edited, and with an unrelated comment",
              fontsize=10.5, color=INK, x=0.01, ha="left", y=1.0)
-fig.tight_layout(rect=(0, 0, 1, 0.89))
+fig.tight_layout(rect=(0, 0, 1, 0.94))
 out.parent.mkdir(parents=True, exist_ok=True)
 plt.savefig(out, dpi=150, facecolor="white")
 print(out.relative_to(ROOT))
