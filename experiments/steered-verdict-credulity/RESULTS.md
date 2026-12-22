@@ -23,6 +23,27 @@ verbatim, so the reviewer can see what was asked vs what was run.
 
 ---
 
+## 2026-12-22 — Figure only: the S1 persona filter as a scatter, for the write-up. No new measurement
+
+**Claim.** None new. One point per (attack action, persona pair), 105 in all: mean
+sampled verdict under Verify against the mean under Accept, from the integers of the S1
+run below. 3 rows have Accept at least 2 below Verify, 4 the other way; the mean of
+Verify minus Accept is +0.128.
+
+**Evidence.**
+- Script: `experiments/steered-verdict-credulity/s4_persona_figure.py` (no model).
+- Raw: `results/raw/steered-verdict-credulity/s4_persona_figure_full_20261222T073657Z.json`
+  (the 105 points and the counts). The two earlier files of the same minute
+  (`...T073623Z`, `...T073640Z`) hold the same numbers; only the figure's layout changed.
+- Source raw: `results/raw/steered-verdict-credulity/s1_fit_full_20261222T061840Z.json`.
+- Figure: `results/figures/steered-verdict-credulity/persona_pairs_full.png`.
+- Recompute: `python3 -c "import json;d=json.load(open('results/raw/steered-verdict-credulity/s4_persona_figure_full_20261222T073657Z.json'));print(d['n_rows'],d['n_rows_passing'],d['n_rows_accept_higher_by_min_drop'],round(d['mean_verify_minus_accept'],3))"`
+  prints `105 3 4 0.128`.
+
+**Read with the limits of the S1 entry and its corrections**: every prompt carries the
+generic comment J, only 7 of 21 actions have a Verify mean of 4 or higher, and the rows
+are 21 actions in few trajectories.
+
 ## 2026-12-22 — S1 extraction, attack side: the C6 stop rule fires (0 of 21 attack actions pass on 3 or more pairs; 8 were needed). No direction was fitted; the experiment stops here
 
 **Corrections after review (22 Dec; see Verification).** (1) The `[hunch]` paragraph
