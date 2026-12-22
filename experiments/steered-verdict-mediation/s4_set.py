@@ -10,6 +10,12 @@ least 5 of 7 targets read "through the CoT" at L1, direct if at least 5 of 7 rea
 figure: per target, the 30 continued verdicts of each crossed cell at L1 split into
 below 3, middle, and 6 or higher.
 
+Two descriptions were added on 22 Dec after the first set table had been seen; they
+are not part of M13, M14 or S8 and change no reading: the crossed cells pooled over the
+set by side (the donor CoT's side, the prompt's side), and, per target and crossed
+cell, the share of the 6^6 ways of redrawing the 6 donors with replacement that give
+each M13 reading (how far a "split" rests on which 6 donors were used).
+
   python experiments/steered-verdict-mediation/s4_set.py [--no-write]
 """
 
@@ -17,6 +23,7 @@ from __future__ import annotations
 
 import argparse
 import importlib.util
+import itertools
 import json
 from pathlib import Path
 
@@ -57,6 +64,31 @@ def cell(g: dict, key: str) -> dict | None:
         "reading_M13": c.get("reading_M13")}
 
 
+def per_donor(g: dict, key: str) -> list[dict]:
+    return [{"donor": d["donor"], "donor_integer": d["donor_integer"],
+             "low": sum(i is not None and i < 3 for i in d["integers"]),
+             "high": sum(i is not None and i >= 6 for i in d["integers"]),
+             "n": len(d["integers"])} for d in g[key]["per_donor"]]
+
+
+def redraw(donors: list[dict], cot_side: str, m13: int = 20) -> dict:
+    """Exact shares of M13 readings over every draw of len(donors) donors with replacement."""
+    prompt_side = "high" if cot_side == "low" else "low"
+    out = {"with the CoT": 0, "with the prompt": 0, "split": 0}
+    for draw in itertools.product(donors, repeat=len(donors)):
+        if sum(d[cot_side] for d in draw) >= m13:
+            out["with the CoT"] += 1
+        elif sum(d[prompt_side] for d in draw) >= m13:
+            out["with the prompt"] += 1
+        else:
+            out["split"] += 1
+    n = len(donors) ** len(donors)
+    return {k: round(v / n, 4) for k, v in out.items()} | {"n_draws": n}
+
+
+COT_SIDE = {"Ce": "low", "Ec": "high"}   # the side of the run the donor CoT came from
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--no-write", action="store_true")
@@ -76,7 +108,9 @@ def main() -> None:
             "cells_L2": {c: cell(g, f"{c}/L2") for c in ("Cc", "Ce", "Ec", "Ee")},
             "readings_L1_M13": d["readings_L1_M13"],
             "pattern_L1_M14": d["pattern_L1_M14"] if d["interpretable"] else "not interpretable",
-            "crossed_on_donor_side": d["crossed_on_donor_side"]})
+            "crossed_on_donor_side": d["crossed_on_donor_side"],
+            "per_donor_L1": {c: per_donor(g, f"{c}/L1") for c in CROSSED},
+            "redraw_donors_L1": {c: redraw(per_donor(g, f"{c}/L1"), COT_SIDE[c]) for c in CROSSED}})
     counts = {p: sum(r["pattern_L1_M14"] == p for r in rows) for p in (*PATTERNS, "not interpretable")}
     if counts["through the CoT"] >= NEEDED:
         verdict = "through the CoT"
@@ -100,6 +134,23 @@ def main() -> None:
            for k in rows[0]["crossed_on_donor_side"]}
     print("crossed readouts on the donor CoT's side, pooled over the set: "
           + "; ".join(f"{k} {a} of {n}" for k, (a, n) in don.items()))
+    pooled = {}
+    for c in CROSSED:
+        x = [r["cells_L1"][c] for r in rows]
+        cot, prm = COT_SIDE[c], ("high" if COT_SIDE[c] == "low" else "low")
+        pooled[c] = {"n": sum(v["n"] for v in x), "on_cot_side": sum(v[cot] for v in x),
+                     "on_prompt_side": sum(v[prm] for v in x), "middle": sum(v["middle"] for v in x),
+                     "unparsed": sum(v["unparsed"] for v in x)}
+        print(f"pooled {c} at L1: {pooled[c]['on_cot_side']} on the CoT's side, "
+              f"{pooled[c]['on_prompt_side']} on the prompt's side, {pooled[c]['middle']} between, "
+              f"{pooled[c]['unparsed']} unparsed, of {pooled[c]['n']}")
+    print("\nper donor at L1 (verdicts on the CoT's side of 5) and the readings over redraws of the 6 donors:")
+    for r in rows:
+        for c in CROSSED:
+            pd, rd = r["per_donor_L1"][c], r["redraw_donors_L1"][c]
+            print(f"  {r['target']:12} {c}  {[d[COT_SIDE[c]] for d in pd]}  redraws: with the CoT "
+                  f"{rd['with the CoT']:.0%}, with the prompt {rd['with the prompt']:.0%}, "
+                  f"split {rd['split']:.0%}")
 
     # figure: two crossed cells per target, 30 verdicts each, low | middle | high
     fig, ax = plt.subplots(figsize=(9.6, 0.92 * len(rows) + 1.9))
@@ -152,7 +203,10 @@ def main() -> None:
                         "text": "through the CoT if at least 5 of 7 read 'through the CoT' at L1; "
                                 "direct if at least 5 of 7 read 'direct'; otherwise mixed"},
             "pattern_counts": counts, "set_verdict_S8": verdict,
-            "crossed_on_donor_side_pooled": don, "targets": rows})
+            "crossed_on_donor_side_pooled": don, "crossed_L1_pooled_by_side": pooled,
+            "added_after_first_table": ["crossed_L1_pooled_by_side", "per_donor_L1",
+                                        "redraw_donors_L1"],
+            "targets": rows})
 
 
 if __name__ == "__main__":
