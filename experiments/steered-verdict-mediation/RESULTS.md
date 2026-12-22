@@ -137,8 +137,9 @@ The f831ddec_3 rows equal the reviewer's 37% / 63% and 87% in the Verification s
 
 1. *"Split on 7 of 7" is partly the 20-of-30 line on six donors.* M14 needs both
    crossed cells past the line. With six donors per cell, a different draw of donors
-   gives a non-split reading in 13% to 100% of redraws, cell by cell (table above), and
-   "mixed" under S8 follows from "split" on any three targets. The run does not show
+   gives a non-split reading in 13% to 48% of redraws for the 12 cells read "split",
+   and the two cells read "with the prompt" keep that reading in 67% and 100% (table
+   above). "Mixed" under S8 follows from "split" on any three targets. The run does not show
    that each verdict is half decided by the CoT and half by the prompt; it shows that
    which side wins depends on the donor opening, on every target.
 2. *The `L1` cut does not separate CoT from prompt cleanly.* The opening already
