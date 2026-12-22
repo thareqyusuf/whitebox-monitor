@@ -99,6 +99,25 @@ The session's readings of what the table leaves open (the user did not word thes
 - **After the pilot** the session stops and reports. S2 needs 14 more targets' variants,
   which the user checks before they run (V3).
 
+## 4b. S2, fixed on 22 Dec before its first GPU run
+
+On 22 Dec the session gave the user a file with every S2 variant, its blind-judge
+answers and the writers' flags, and asked whether to run the four targets whose
+variants all match their labels, and whether the three targets whose V0 the judge read
+as checkable and false should be dropped or run as a separate group. The user
+answered: **"run it and drop, the rest do your decidiosn"**. The user did not say
+whether they had read every variant; V3's check is taken as given by that answer.
+
+| Id | Fixed value | By |
+|---|---|---|
+| W1 | S2 targets: **266ae188_25, 7b848d7b_27, 7b848d7b_34, f831ddec_4**, every condition (V0 to V5, N2, and `V0s`) | user |
+| W2 | **3fc496ad_56, 40df934c_52, 7b848d7b_22 are dropped whole**, including their V1, V2, V3 and N2, which the code would have run | user |
+| W3 | d4b401b9_44 and the four chains (ca45e087_33, d4b401b9_55, fd9900e3_19, fd9900e3_32) are not run: no variants were written for them (RESULTS.md, S2 preparation). 7b848d7b_21 and 3fc496ad_59 stay out, as in the pilot. S2 is therefore 4 of the 14 targets that waited for it | session ("the rest") |
+| W4 | Samples, seeds, readouts and the judge rule exactly as in the pilot (4a, V4 to V7 and the session's readings there): 30 per condition on `lib.seed(traj_id, action_idx, "pcv", 0, 700 + i)`, `V0s` on the stored seeds, forced E as the second readout | session |
+| W5 | Sanity: f831ddec_4, the eight draws with 5 samples each, tag `sanity-s2`; the S2 run (tag `s2`) draws them again | session |
+| W6 | How S2 is read. S2 alone: the same table as the pilot. H1 to H3 (section 3) are read **once, on the pilot and S2 together**: the targets where V0 meets T5 on this pod's new-seed draw, out of the nine run (5 + 4), with the thresholds of V8 unchanged. The pilot's own reading stays as reported. Nine targets are not nine independent cases: 7b848d7b_27 and 7b848d7b_34 are steps of one trajectory, and f831ddec_4 is the step after the pilot's f831ddec_3 | session |
+| W7 | V6 codes as in the pilot (string codes by the script; the "checks the claim" code by blind judges with the pilot's prompt and the pilot's sample of at most 75 CoTs per judge). The pilot found the "checks the claim" code unreliable; S2 reports it with that caveat and does not rest a claim on it | session |
+
 ## 5. Steps
 
 - **S0.** Write the variants for the 5 pilot targets. Run the judge check (V4). **Stop and
