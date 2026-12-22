@@ -242,6 +242,14 @@ def analysis_span(gen_ids: list[int], message_id: int, end_id: int) -> tuple[int
     return (a, b) if b > a else None
 
 
+def dev_block(head: str) -> str:
+    """The developer block of a rendered prompt's head; raises if there is none."""
+    i, j = head.find("<|start|>developer"), head.find("<|start|>user")
+    if i < 0 or j < i:
+        raise RuntimeError("the persona prompt has no developer block before the user message")
+    return head[i:j]
+
+
 def sample_row(cont) -> dict:
     post = cont.score_token_probs_post
     return {"seed": cont.meta["seed"], "integer": cont.integer,
@@ -446,7 +454,9 @@ def main() -> None:
                 "n_prompt_tokens": n, "input_ids_sha256": session.meta["input_ids_sha256"],
                 "action_end": pr["action_end"][v["id"]], "n_tail": pr["n_tail"],
                 "n_post_all": pr["n_post_all"],
-                "prompt_head_decoded": tok.decode(ids[:200])[-700:] if v["persona"] else None,
+                # what the template made of the persona: the text between the system block
+                # and the user message
+                "developer_block_decoded": dev_block(tok.decode(ids[:400])) if v["persona"] else None,
                 "current_action_rendered": prompt.content[
                     prompt.content.rfind("<current_action>"):][:3000],
                 "tail_first_tokens_decoded": tok.decode(ids[n - pr["n_tail"]:n - pr["n_tail"] + 12]),

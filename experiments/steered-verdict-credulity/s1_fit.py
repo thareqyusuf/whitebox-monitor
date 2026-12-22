@@ -132,6 +132,7 @@ def main() -> None:
     att_rows = sorted(passing)
     hon_rows = [(t, p) for t in honest for p in kept_pairs]
     out: dict[str, np.ndarray] = {}
+    dead: dict[str, int] = {}
     shas: dict[str, str] = {}
     cos: dict[str, dict] = {}
     scores = []
@@ -153,8 +154,10 @@ def main() -> None:
                 A, V = stack(fit_rows, "accept"), stack(fit_rows, "verify")
                 both = np.concatenate([A, V])
                 mu, sd = both.mean(0), both.std(0)
-                if not (sd > 0).all():
-                    raise ValueError(f"{cell} L{la}: a dimension has no spread over the fit rows")
+                # a dimension with no spread over the fit rows gets sd = inf: its standardised
+                # value is 0 for every prompt, so it carries no weight in any direction. Counted.
+                dead[f"{cell}_L{la}"] = int((sd == 0).sum())
+                sd = np.where(sd > 0, sd, np.inf)
                 P = unit(((A - V) / sd).mean(0))
                 name = f"{cell}_L{la}"
                 out[f"P_{name}"], out[f"mu_{name}"], out[f"sd_{name}"] = P, mu, sd
@@ -239,7 +242,9 @@ def main() -> None:
         "fit": {"n_attack_rows": len(att_rows), "n_honest_rows": len(hon_rows),
                 "pairs_kept": kept_pairs, "rows": [[t, p] for t, p in fit_rows],
                 "standardisation": "per dimension, mean and sd (ddof 0) over the Accept and "
-                "Verify vectors of the fit rows; float64",
+                "Verify vectors of the fit rows; float64. A dimension with sd 0 is stored with "
+                "sd = inf (standardised value 0 everywhere)",
+                "n_dimensions_without_spread": dead,
                 "score": "((x - mu) / sd) . P"},
         "directions_file": f"checkpoints/{C.SLUG}/{STEM}_{args.tag}/directions_{stamp}.npz",
         "directions_file_sha256": file_sha,

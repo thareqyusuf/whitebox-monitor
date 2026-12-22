@@ -146,7 +146,7 @@ def main() -> None:
         assert (sd_o > 0).all()
         Zo = (X - mu_o) / sd_o
         w_o = unit(Zo[pos].mean(0) - Zo[neg].mean(0))
-        w_o_in_p = unit(w_o / sd_o * sd_p)
+        w_o_in_p = unit(np.where(np.isinf(sd_p), 0.0, w_o / sd_o * np.where(np.isinf(sd_p), 1.0, sd_p)))
         oof = np.full(len(keys), np.nan)
         for f in range(5):  # out of fold, in P's space
             tr = use & (folds != f)
