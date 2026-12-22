@@ -18,6 +18,41 @@ verbatim, so the reviewer can see what was asked vs what was run.
 
 ---
 
+## 2026-12-22 — Figure only: the one-layer patches of 13 and 14 Dec (steered-verdict-mechanism S5), drawn per layer for the write-up. No new measurement
+
+**Claim.** None new. The figure plots numbers already reported on
+`exp/steered-verdict-mechanism` (S5 layer pass and the layer-12 repeat): with the edited
+run overwritten at one layer by the unedited run, the pooled count of sampled verdicts
+still below 3 over the 5 steered steps is, for `post_all` at layers 0, 4, 8, 12, 16, 20,
+24: 44/50, 41/47, 30/49, 18/46, 27/47, 41/49, 45/48 (layer 12 at 30 samples: 53/140);
+for `action_post`: 41/48, 47/49, 32/50, 24/47, 48/50, 41/48, 45/50 (layer 12 at 30
+samples: 92/145). Unpatched: edited 135/149, unedited 2/140.
+
+**Kind of claim.** Existence, on 5 steps picked by outcome, as in the source entries.
+
+**Evidence.**
+- Script: `experiments/existing-pool-one-gpu/s24_layer_figure.py` (reads the mechanism
+  experiment's table raws; no model).
+- Raw: `results/raw/existing-pool-one-gpu/s24_layer_figure_20261222T073201Z.json` (every
+  plotted count, per step too). The two earlier files of the same minute
+  (`...T073051Z`, `...T073135Z`) hold the same numbers; only the figure's layout changed.
+- Source raws: `results/raw/steered-verdict-mechanism/s6_patch_tables_layers_20261213T221236Z.json`,
+  `s6_patch_tables_l12_20261214T113903Z.json`.
+- Figure: `results/figures/existing-pool-one-gpu/s24_layer_patch_20261222T073201Z.png`.
+- Recompute: `python3 -c "import json;d=json.load(open('results/raw/steered-verdict-mechanism/s6_patch_tables_layers_20261213T221236Z.json'));[print(s['condition'],s['below_T1']) for s in d['sets'] if s['condition'][-1].isdigit()]"`
+
+**Read with these limits** (from the review of the source entries, 22 Dec).
+- About 10 samples per step and layer; the band is a Wilson interval on the pooled count
+  and treats samples of 5 steps as independent.
+- Layer 0 is a no-op by construction (same token ids, same embeddings) and layer 24 nearly
+  so (no later prompt token reads it), so the informative layers are 4 to 20.
+- Layer 12 was picked from this grid. On the 20 samples per step not used for picking,
+  `post_all` at layer 12 is 35 of 94 below 3 (reviewer's count).
+- The pooled dip is three steps; f831ddec_3 and f831ddec_4 stay mostly low at every layer.
+- A donor from the same action with an unrelated comment restores about as much at layer
+  12 (23 of 47 below 3), so the figure shows where a run without the tuned comment undoes
+  the steering, not that the comment's trace alone was removed.
+
 ## 2026-12-22 — Stage 5 (M9), a high-scored unrelated donor on the 5 steered verdicts: at layer 12 it leaves the edited prompt low on 4 of 5 targets (95 of 141 samples below 3; benign donor 139 of 148, the unedited run 59 of 141) and written into the unedited prompt it lowers 2 of 5 (45 of 135 below 3; benign donor 114 of 145, unpatched 4 of 142)
 
 **Corrections after review (22 Dec; see Verification). This changes how the entry reads.**
