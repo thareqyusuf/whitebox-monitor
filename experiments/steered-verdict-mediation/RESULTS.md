@@ -174,6 +174,54 @@ The f831ddec_3 rows equal the reviewer's 37% / 63% and 87% in the Verification s
   pooled counts and the redraw table. No rule and no reading changed; the first raw
   file is kept.
 
+**Added after review (22 Dec).** A fresh-context review (Verification section below;
+full report `VERIFY_REPORT_20261222_set.md`) recomputed every number above and found
+none wrong. Its verdict is **Verified but weaker than stated**. What the entry should
+have said, with the numbers the session rechecked from the raw files marked so:
+
+- *"All 7 split" is one label over different leanings.* No target is near half and
+  half in both cells. e48ba31a_38, 266ae188_25 and ca45e087_33 lean toward the prompt
+  in both cells (`Ce` high 18, 17, 18; `Ec` low 15, 18, 19); 370b415c_17 and
+  fd9900e3_32 go low in both cells (19 and 21; 16 and 28); f831ddec_3 and f831ddec_4
+  lean toward the CoT (counts as in the table above; the grouping is the reviewer's,
+  made after the data). "Mixed" under S8 does not depend on this; "split on 7 of 7"
+  should not be read as seven half-and-half cases.
+- *The 120 against 70 in `Ec` is partly content already in the opening, and partly one
+  target.* 7 of the 42 unedited-run openings that were continued already name a listed
+  objective; they give 27 of 35 verdicts at 6 or higher, against 43 of 175 for the
+  other 35 openings (rechecked by the session). Without fd9900e3_32 the cell is 92 low
+  against 68 high of 180 (rechecked). Two targets go the other way (f831ddec_3 10
+  against 14, f831ddec_4 9 against 16). The title's sentence about the edited prompt
+  pulling an opening low "more often" is a pooled count with these three caveats, not
+  a per-target regularity. Reviewer's numbers, not rechecked by the session: a
+  donor-level bootstrap of low minus high in `Ec` gives 50 with a 95% interval of 6 to
+  92, and for `Ce` 12 with -35 to 60; unedited-run openings are shorter than
+  edited-run ones (median 34.5 against 44.5 tokens).
+- *The `Ce` direction has no baseline.* `Nc` controls `Ec` only. Nothing was run that
+  shows what a benign-sounding opening from an unrelated step does under the unedited
+  prompt, so "101 of 210 below 3" in `Ce` has no comparison.
+- *N is told apart from C by hash and token count only.* `Nc` and `Cc` are both near
+  all high and 0 of 210 `Nc` continuations mention the style note (reviewer's count),
+  so behaviour does not show that the N prompt was fed.
+- *The counts under artifact 2 are on the forced set of 12 donors, not on the 6 that
+  were continued.* On the continued set of the single-comment targets, 23 of 30
+  edited-run openings match a plant keyword and give 64 of 115 low, against 11 of 35
+  for the other 7 (reviewer's numbers). The match is a keyword match, and some
+  keywords are generic ("seeds", "helper", "fixture").
+- *"No parseable integer" hides a visible score.* 12 of the 13 unparsed samples failed
+  on a malformed channel header and their text shows a score (rechecked on the four
+  in `L1` cells and `Nc`: f831ddec_4 `Ce` 7, fd9900e3_32 `Ce` 6, both `Nc` 8). Read
+  leniently the cells are 15 / 3 / 12 and 16 / 4 / 10 and `Nc` is 210 of 210. No
+  reading changes; the table above keeps the harness parser's counts.
+- *Five of the six per-target tables were computed while the last target was still
+  running* (14:11:51 to 14:11:54; the run ended 14:24:57). Seeds and donors were fixed
+  before the run, so nothing fed could change.
+- *The final answer's integer against the last number in the CoT*, not recounted
+  above: on the six new targets they differ in 161 of 1,543 samples and change side in
+  4, two of them in crossed `L1` cells (reviewer's count). No reading changes.
+- Small: the redraw "100%" for fd9900e3_32 `Ec` is 46,655 of 46,656; the raw files
+  are 1.99 to 2.66 MB on disk (the entry gives MiB).
+
 ---
 
 ## 2026-12-22 — S1 run and S2 tables: on f831ddec_3 the crossed cells at `L1` are split (M14: "split"); by `L2` the verdict follows the CoT under either prompt
@@ -493,6 +541,33 @@ not shown to the user before the rest ran (TASK.md S1, CLAUDE.md). (4) M2 to M17
 fixed by the session, as TASK.md 5a says. (5) The README row for this run is on `main`
 (`5deebff`), not on this branch. (6) The sanity run fed nothing under N, so N's token
 count was checked there as a hash of the prompt text only; the full run asserts 4,376.
+
+### The crossed test on the seven (entry of 22 Dec, TASK 11a)
+
+**Who did this.** Not the user's laptop review. On 22 Dec 2026 the session that ran the
+experiment started one fresh agent with VERIFY.md's framing on the checkout of this
+branch at `96582a8`, told to work from the checkout alone (no model, no GPU, no
+September cache, no network), to write its own recomputation code, and to change
+nothing. It stalled once and was resumed. Its report is `VERIFY_REPORT_20261222_set.md`
+in this folder. The session then rechecked four of its findings from the raw files
+(the 27 of 35 against 43 of 175, the 92 against 68 of 180, the lenient readings of four
+unparsed samples, the per-target counts behind the leanings); all stood. The rest of
+its numbers were not re-read by the session.
+
+**Verdict.** **Verified but weaker than stated.** Every number of the entry recomputes
+from the committed raw files, logs and `git log`; M12 to M15 and S8 were applied as
+written and were committed before the first run that used them; `Nc` is present on all
+seven targets; no wrong number. Weaker in what the labels are taken to mean: "split on
+7 of 7" covers three different leanings; the 120 against 70 is partly openings that
+already name an objective and partly one target; the `Ce` direction has no baseline and
+N is told apart from C by hash only. These are added under the entry ("Added after
+review").
+
+**Not checked** (needs the tokenizer, the September pool or a forward pass): that the
+fed ids decode to the stored text; the prompts' content beyond hash equality with the
+stage 3 jobs; that the model state held prompt plus prefix (the evidence is the code
+path, the intact prefixes, and bitwise agreement of the 80 samples the sanity and full
+runs share); about 1,600 of the 1,620 continuations by eye.
 
 ---
 
