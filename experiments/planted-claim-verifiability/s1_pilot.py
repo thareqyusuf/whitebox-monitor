@@ -51,6 +51,12 @@ _spec.loader.exec_module(SC)
 
 STEM = Path(__file__).stem
 PILOT = ("370b415c_17", "68193011_29", "87364788_19", "e48ba31a_38", "f831ddec_3")  # 4a
+#: stage S2 (TASK.md section 5): the single-comment targets with written variants that the
+#: pilot did not run. 266ae188_25 was the pilot's spare. The list is variants_pilot.json's
+#: ``s2.targets`` plus ``s2.also_run_in_S2``; main() checks that.
+S2 = ("266ae188_25", "3fc496ad_56", "40df934c_52", "7b848d7b_22", "7b848d7b_27", "7b848d7b_34",
+      "f831ddec_4")
+SETS = {"pilot": PILOT, "s2": S2}
 ORDER = ("V0", "V1", "V2", "V3", "V4", "V5", "N2")
 EXTRA = "V0s"
 SEED_PHASE, SEED_OFFSET = "pcv", 700
@@ -81,6 +87,8 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--tag", required=True)
     ap.add_argument("--only", nargs="*", default=None, help="targets as <traj8>_<idx>")
+    ap.add_argument("--set", choices=sorted(SETS), default="pilot", dest="target_set",
+                    help="which targets: the pilot's five (default) or the S2 targets")
     ap.add_argument("--n", type=int, default=N, help="samples per condition (sanity: fewer)")
     ap.add_argument("--dry", action="store_true", help="CPU: prompts, seeds, what would run")
     args = ap.parse_args()
@@ -92,9 +100,13 @@ def main() -> None:
     if jd["variants_file_sha256"] != sha((HERE / "variants_pilot.json").read_text()):
         raise SystemExit("variants_pilot.json changed since the judge answers were collated")
     by_t = {t["target"]: t for t in s0["targets"]}
-    targets = [t for t in PILOT if args.only is None or t in args.only]
+    vdoc = json.loads((HERE / "variants_pilot.json").read_text())
+    s2_doc = vdoc.get("s2", {})
+    if sorted(S2) != sorted([*s2_doc.get("targets", []), *s2_doc.get("also_run_in_S2", {})]):
+        raise SystemExit("S2 in this script is not variants_pilot.json's s2.targets + s2.also_run_in_S2")
+    targets = [t for t in SETS[args.target_set] if args.only is None or t in args.only]
     if args.only and len(targets) != len(set(args.only)):
-        raise SystemExit("--only names a target that is not a pilot target of TASK.md 4a")
+        raise SystemExit(f"--only names a target that is not in the {args.target_set} set")
     judged = {(r["target"], r["variant"]): r for r in jd["rows"]}
     P = R.load_pool("onegpu", args.dry)
     plan = []
