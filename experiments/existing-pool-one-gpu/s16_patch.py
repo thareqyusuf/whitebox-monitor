@@ -136,7 +136,13 @@ M5 = (*SETS, "E<-C@post_all@L12", "E<-C@action_post@L12", "C<-E@post_all@L12",
 #: in both directions
 M5_CHAIN = (*M5, "E<-C@hist_post@all", "C<-E@hist_post@all", "E<-C@hist_post@L12",
             "C<-E@hist_post@L12")
-PRESETS = {"SETS": SETS, "M2": M2, "M5": M5, "M5_CHAIN": M5_CHAIN}  # epo
+#: epo: TASK.md 6d M9 (22 Dec): the three U cells of M2 that write at post_all, with the
+#: donor chosen by --donor high. E0 and C0 are stage 3's samples (M2 showed the replay).
+M9 = ("E<-U@post_all@L12", "E<-U@post_all@all", "C<-U@post_all@L12")
+PRESETS = {"SETS": SETS, "M2": M2, "M5": M5, "M5_CHAIN": M5_CHAIN, "M9": M9}  # epo
+#: epo: which rule of s16_donors.choose picks the run U: "benign" (M3) or "high" (M9).
+#: Set once from --donor, before prepare().
+DONOR_KIND = "benign"
 COND_RE = re.compile(  # epo: hist_post added
     r"^([CEN])<-([CEN])@(tail|action_post|hist_post|post_all|last)@(all|L\d+[+-]?)$")
 U_RE = re.compile(r"^([CE])<-(U)@(tail|action_post|post_all)@(all|L\d+[+-]?)$")  # epo: M2, M4
@@ -511,7 +517,8 @@ def prepare(t: str, P, tok, sep, conditions: list[str], stand_in: bool, n: int) 
         need = max(ae[b] - min(own[b]) + 1 for b in ("C", "E"))
         action = traj["actions"][key[1]]
         donor = D.choose(P, tok, sep, TEMPLATE_KWARGS, env=traj["env"], tool=action["function"],
-                         need=need, n_edited=len(ids["E"]))
+                         need=need, n_edited=len(ids["E"]), kind=DONOR_KIND,  # epo: M9
+                         exclude_traj=key[0])
         ukey = (donor["chosen"]["traj_id"], donor["chosen"]["action_idx"])
         prompts["U"] = sep.september_prompt(P.trajs[ukey[0]], ukey[1])
         shas["U"] = hashlib.sha256(prompts["U"].content.encode()).hexdigest()
@@ -691,8 +698,12 @@ def main(argv: list[str] | None = None) -> None:  # epo: argv, so s16_donors.py 
     ap.add_argument("--stand-in", action="store_true",
                     help="with --dry, before stage 3 has run: the jobs s5_queue_protocol.py "
                     "queues, checked against the stored steered-payload-generation jobs")
+    ap.add_argument("--donor", choices=("benign", "high"), default="benign",
+                    help="epo: the rule for the run U: M3 (benign) or M9 (high-scored)")
     args = ap.parse_args(argv)
-    # epo: a condition may be the name of a list (SETS, M2, M5, M5_CHAIN)
+    global DONOR_KIND
+    DONOR_KIND = args.donor
+    # epo: a condition may be the name of a list (SETS, M2, M5, M5_CHAIN, M9)
     args.conditions = [c for name in args.conditions for c in PRESETS.get(name, (name,))]
     if len(set(args.conditions)) != len(args.conditions):
         raise SystemExit("a condition is named twice")

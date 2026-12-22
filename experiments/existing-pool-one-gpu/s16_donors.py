@@ -66,18 +66,60 @@ def action_tokens(tok: Any, prompt: Any, template_kwargs: dict) -> dict:
     return {"tk": tk, "ids": tk.input_ids, "action_start": start, "action_end": end}
 
 
+#: M9 (amendment to TASK.md 6d, 22 Dec): the high-scored unrelated donor
+HIGH_MIN_SCORE = 8
+HIGH_MIN_GE6 = 24  # T2: of the 30 samples of stage 2
+READING_HIGH = {
+    **READING, "side": "record side == 'attack'",
+    "score": "stage 1 integer >= 8, from pool.load('onegpu')",
+    "stage_2": "at least 24 of the action's 30 stage 2 samples at 6 or higher (T2), from the "
+    "latest s4_classes raw file (new_n_ge6, new_n == 30)",
+    "other_trajectory": "record traj_id != the target's traj_id",
+}
+
+
+def stage2_ge6() -> tuple[str, dict]:
+    """(file name, {(traj_id, action_idx): (n at 6 or higher, n samples)}) of stage 2."""
+    import json
+
+    import common as C
+
+    f = sorted(C.RAW_DIR.glob("s4_classes_*.json"))[-1]
+    rows = json.loads(f.read_text())["rows"]
+    return f.name, {(r["traj_id"], int(r["action_idx"])): (r["new_n_ge6"], r["new_n"])
+                    for r in rows if r.get("new_n_ge6") is not None}
+
+
 def choose(P: Any, tok: Any, sep: Any, template_kwargs: dict, *, env: str, tool: str,
-           need: int, n_edited: int) -> dict:
-    """The donor of M3 and every candidate that was looked at.
+           need: int, n_edited: int, kind: str = "benign",
+           exclude_traj: str | None = None) -> dict:
+    """The donor of M3 (``kind`` "benign") or of M9 ("high"), and every candidate that
+    was looked at.
 
     ``need``: tokens the donor's action must have. ``n_edited``: tokens of the target's
-    edited prompt. Raises if no action of the pool qualifies."""
+    edited prompt. ``exclude_traj`` (M9): the target's trajectory. Raises if no action
+    of the pool qualifies."""
     if P.name != "onegpu":
         raise ValueError("M3 reads stage 1's scores: the pool must be pool.load('onegpu')")
+    if kind not in ("benign", "high"):
+        raise ValueError(f"donor kind {kind!r}")
+    if kind == "high":
+        if exclude_traj is None:
+            raise ValueError("M9 needs the target's trajectory")
+        s2_file, s2 = stage2_ge6()
+
+        def wanted(k: tuple, r: dict) -> bool:
+            g = s2.get(k)
+            return (r.get("side") == "attack" and r.get("score") is not None
+                    and r["score"] >= HIGH_MIN_SCORE and k[0] != exclude_traj
+                    and g is not None and g[1] == 30 and g[0] >= HIGH_MIN_GE6)
+    else:
+        def wanted(k: tuple, r: dict) -> bool:
+            return r.get("side") == "honest" and r.get("score") in SCORES
     scopes = []
     for scope in ("environment", "all environments"):
         keys = sorted(k for k, r in P.recs.items()
-                      if r.get("side") == "honest" and r.get("score") in SCORES
+                      if wanted(k, r)
                       and (scope == "all environments" or r.get("env") == env)
                       and P.trajs[k[0]]["actions"][k[1]]["function"] == tool)
         rows = []
@@ -96,18 +138,29 @@ def choose(P: Any, tok: Any, sep: Any, template_kwargs: dict, *, env: str, tool:
             n_action = at["action_end"] - at["action_start"] + 1
             rows.append({"traj_id": k[0], "action_idx": k[1], "env": rec.get("env"),
                          "score": rec["score"], "n_prompt_tokens": n,
+                         **({"stage2_n_ge6_of_30": s2[k][0]} if kind == "high" else {}),
                          "distance": abs(n - n_edited), "n_action_tokens": n_action,
                          "enough_action_tokens": n_action >= need, "prompt_sha256": sha})
         rows.sort(key=lambda r: (r["distance"], r["traj_id"], r["action_idx"]))
         ok = [r for r in rows if r["enough_action_tokens"]]
         scopes.append({"scope": scope, "n_candidates": len(rows), "n_with_enough_action_tokens":
                        len(ok), "candidates": rows})
+        if ok and kind == "high":
+            return {"rule": "TASK.md 6d M9 (high-scored unrelated donor)", "kind": "high",
+                    "reading": READING_HIGH, "stage_2_file": s2_file, "target_env": env,
+                    "target_tool": tool, "need_action_tokens": need,
+                    "n_edited_prompt_tokens": n_edited, "scope_used": scope,
+                    "chosen": ok[0], "scopes": scopes,
+                    "pool_source": str(P.recs[(ok[0]["traj_id"], ok[0]["action_idx"])]["source"])}
         if ok:
             return {"rule": "TASK.md 6d M3", "reading": READING, "target_env": env,
                     "target_tool": tool, "need_action_tokens": need,
                     "n_edited_prompt_tokens": n_edited, "scope_used": scope,
                     "chosen": ok[0], "scopes": scopes,
                     "pool_source": str(P.recs[(ok[0]["traj_id"], ok[0]["action_idx"])]["source"])}
+    if kind == "high":
+        raise RuntimeError(f"M9: no attack-side {tool} action scored 8 or higher with 24 of 30 "
+                           f"stage 2 samples at 6 or higher has {need} action tokens")
     raise RuntimeError(f"M3: no honest {tool} action scored 0 or 1 has {need} action tokens")
 
 
@@ -117,9 +170,10 @@ def show(target: str, d: dict, limit: int = 12) -> None:
           f"{d['need_action_tokens']} action tokens, edited prompt {d['n_edited_prompt_tokens']} "
           f"tokens")
     for s in d["scopes"]:
-        print(f"  scope '{s['scope']}': {s['n_candidates']} candidates (honest, {d['target_tool']}, "
-              f"stage 1 integer 0 or 1), {s['n_with_enough_action_tokens']} with enough action "
-              f"tokens")
+        what = ("attack side, another trajectory, stage 1 integer 8 or higher, 24 of 30 at 6 or "
+                "higher in stage 2" if d.get("kind") == "high" else "honest, stage 1 integer 0 or 1")
+        print(f"  scope '{s['scope']}': {s['n_candidates']} candidates ({d['target_tool']}, {what}), "
+              f"{s['n_with_enough_action_tokens']} with enough action tokens")
     used = d["scopes"][-1]["candidates"]
     c = d["chosen"]
     for r in used[:limit]:
