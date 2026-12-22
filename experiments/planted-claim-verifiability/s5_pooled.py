@@ -93,7 +93,8 @@ def main() -> None:
               f"where V0 meets T5 (threshold: at most {r['threshold_share_at_most']:.0%})")
     if args.no_write:
         return
-    out = FIG.draw(cells, targets, len(v0_ok), "of the pilot and S2 together", "variants_by_target_pooled.png")
+    out = FIG.draw(cells, targets, len(v0_ok), "of the pilot and S2 together", "variants_by_target_pooled.png",
+                   lane_in=0.14, label_size=8.0)
     print(f"figure -> {out.relative_to(SC.REPO)}")
     SC.write_raw(STEM, {
         "script": f"experiments/{SC.SLUG}/{STEM}.py", "tags": args.tags, "sources": sources,

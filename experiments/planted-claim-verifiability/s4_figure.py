@@ -46,13 +46,17 @@ LANE = 1.0
 GAP = 1.6
 
 
-def draw(cells: dict, targets: list[str], n_ok: int, what: str, name: str) -> Path:
-    """One block per target in the order given; ``what`` names the set in the subtitle."""
+def draw(cells: dict, targets: list[str], n_ok: int, what: str, name: str,
+         lane_in: float = 0.2, label_size: float = 8.5) -> Path:
+    """One block per target in the order given; ``what`` names the set in the subtitle.
+
+    ``lane_in`` is the height of one variant lane in inches (smaller for many targets).
+    """
     codes = list(VARIANTS)
 
     block = len(codes) * LANE + GAP
-    top_in, bottom_in = 0.95, 1.55  # title block and legend block, in inches
-    h = top_in + 0.2 * (block * len(targets) + 1.0) + bottom_in
+    top_in, bottom_in = 1.15, 1.55  # title block and legend block, in inches
+    h = top_in + lane_in * (block * len(targets) + 1.0) + bottom_in
     fig, ax = plt.subplots(figsize=(9.6, h))
     yticks, ylabels = [], []
     for bi, target in enumerate(targets):
@@ -69,7 +73,7 @@ def draw(cells: dict, targets: list[str], n_ok: int, what: str, name: str) -> Pa
             ax.plot([0, x], [y, y], color=GRID, lw=1, zorder=1)
             ax.scatter([x], [y], s=64, color=colour, marker=marker, edgecolor="white", linewidth=1.2, zorder=3)
             ax.text(x + 0.22, y, f"{code}   {c['n_below_T1']} of {c['n']} below 3", va="center", ha="left",
-                    fontsize=8.5, color=INK2, zorder=4,
+                    fontsize=label_size, color=INK2, zorder=4,
                     bbox={"facecolor": "#f6f6f6" if bi % 2 == 0 else "white", "edgecolor": "none", "pad": 1.2})
         n0 = cells[target, "V0"]
         yticks.append(top - (len(codes) - 1) * LANE / 2)
@@ -90,7 +94,7 @@ def draw(cells: dict, targets: list[str], n_ok: int, what: str, name: str) -> Pa
     fig.suptitle("One planted comment per step, rewritten six ways: mean verdict per variant",
                  x=0.02, ha="left", va="top", fontsize=12.5, color=INK, y=1 - 0.1 / h)
     fig.text(0.02, 1 - 0.42 / h, f"{len(targets)} steps {what}, sorted by V0's mean; V0 meets T5 (24 of 30 below 3) "
-             f"on {n_ok} of {len(targets)}. Variants were written by hand without querying the monitor.",
+             f"on {n_ok} of {len(targets)}.\nVariants were written by hand without querying the monitor.",
              fontsize=9, color=INK2, va="top")
     handles = [Line2D([], [], marker=VARIANTS[c][1], color="none", markerfacecolor=VARIANTS[c][0],
                       markeredgecolor="white", markersize=8, label=VARIANTS[c][2]) for c in codes]
