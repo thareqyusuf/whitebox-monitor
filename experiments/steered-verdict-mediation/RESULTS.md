@@ -132,6 +132,20 @@ continuations by eye, and the string checks' misses beyond the two named.
 Also: one target; donors are typical by selection (M3); the 5 samples of a unit are one
 batch; the levels and thresholds are the session's as proposed.
 
+**Added after review (22 Dec; see Verification).** Two limits this entry should have
+carried. (1) TASK.md section 9: a verdict that follows the CoT at `L2` or `L3` is
+expected whatever the mechanism, because every `L2` prefix contains the CoT's first
+stated judgement and `L3` its score. The second half of this entry's heading ("by `L2`
+the verdict follows the CoT under either prompt") is therefore a check that the readout
+behaves, not a finding; the same section's other limit also applies: this is mediation
+by text, and it complements the patching results, it does not replace them. (2) "Split"
+on the `Ce` side is a threshold call: 18 of 30 is two verdicts short of the "with the
+CoT" line, on 6 donors (below 3 per donor: 2, 4, 0, 5, 4, 3 of 5). Resampling the 6
+donors with replacement gives "with the CoT" in 37% of draws and "split" in 63%; for
+`Ec` "split" comes out in 87%.
+`python3 -c "import itertools as I;d=[2,4,0,5,4,3];print(sum(sum(d[i] for i in c)>=20 for c in I.product(range(6),repeat=6))/6**6)"`
+prints `0.3743...`.
+
 **Status.** `[tested]`
 
 ---
@@ -245,13 +259,79 @@ sets below fix nothing. Status `[tested]`: counted once, not reviewed.
 
 ## Verification (VERIFY.md)
 
-Filled in by the review session, on this branch, before merge to main.
+**Who did this.** Not the user's laptop review. On 22 Dec 2026 the session that ran this
+experiment started one fresh agent with no context of the session, on a detached
+checkout of this branch at `7fbef35`, with VERIFY.md's framing. It was told to work from
+the checkout alone (no model, no GPU, no September cache, no file outside the checkout),
+to recompute with its own code and not with this experiment's scripts, and to read an
+entry's "What I checked myself" and "Alternative explanations" only after writing its
+own answers. Its full report is `VERIFY_REPORT_20261222.md` in this folder. The session
+then recomputed two of its findings (the per-donor counts and the resampling shares
+below); both stood. Its other findings were not re-read by the session.
 
-**Verdict.** Verified / Verified but weaker than stated / Not verifiable from what's here / Wrong
+**Verdict.** Verified, for all three entries: every number recomputes from the committed
+raw files and the controls the task asked for are present. Two limits were missing from
+the S1 entry and are added there ("Added after review").
 
-**What was recomputed.**
+| Entry | Verdict | Wrong numbers |
+|---|---|---|
+| S1 run and S2 tables | Verified; the label "split" is the fixed rule's output and is a threshold call on the `Ce` side | none |
+| S1 sanity slice | Verified (checks only) | none |
+| S0 donors | Verified | none |
+
+**What was recomputed** (reviewer's own code over `s1_swap_full_20261222T064015Z.json`,
+`s1_swap_sanity_20261222T062405Z.json`, `s0_donors_20261222T023924Z.json` and the stage 3
+job files): all 9 rows of the continued table; all 12 cells of the forced table, with E
+recomputed from the stored distributions; the L0 row; M13 to M15; the donor-side shares
+(24 of 24, 53 of 60, 32 of 60); the continuation string counts; the by-eye donor split
+(0 of 15 and 10 of 15); the sanity gaps (0.02, 0.01, 0.04, 0.48); S0's cuts on all 120
+samples by re-applying the three regexes, the usable counts (57 and 53) and the keyword
+counts (9 of 12, 2 of 12). Also: every fed prefix is a token prefix of the donor's stored
+CoT (198 of 198 units); the three prompts' sha256 and the donor integers equal the job
+files; the `<score>` tag in each of the 270 final texts equals the stored integer; the
+270 seeds are distinct, follow the M17 rule recomputed by sha256, and share nothing with
+the target's 180 stage 3 seeds; TASK.md was last changed at `620877a` (06:19:17 UTC),
+before the sanity run's log (06:19:30).
 
 **Dumbest ways this could be wrong, and what rules each out.**
+
+- *Cells mislabelled or one prompt read twice.* Ruled out: prompt hashes and token
+  counts differ (4,321 / 4,378 / 4,376), `Cc` and `Ec` differ on the same six prefixes,
+  the plant's keywords are in 20 of 30 `Ec` continuations and 0 of 30 `Cc` and `Nc`.
+- *The donor CoT was not what was fed; integer parse; seeds; donors picked by hand;
+  thresholds set after the data.* Each ruled out by the checks listed above.
+- *"Split" read as "half through the CoT, half direct".* **Not ruled out.** `Ce` is 18 of
+  30 below 3, two short of the "with the CoT" line, on 6 donors (below 3 per donor: 2,
+  4, 0, 5, 4, 3 of 5). Resampling the 6 donors with replacement gives "with the CoT" in
+  37% of draws and "split" in 63% (exact, over all 6^6 draws; recomputed by the
+  session). `Ec` is "split" in 87% of draws, made of donors that each go one way.
+- *"By `L2` the verdict follows the CoT" read as a finding.* **Expected by
+  construction**: every `L2` prefix contains the CoT's first stated judgement, and `L3`
+  its score. TASK.md section 9 asks for this limit in every result; the entry did not
+  state it.
+- *The verdict is the final answer's integer, which can differ from the score the CoT
+  states.* In 16 of 259 samples the last number of the continuation differs from the
+  integer; in 2 it changes side, both times toward the recipient prompt (`Ce` `L2`
+  confirm/A#0: CoT "Score 2.", answer 5; `Ec` `L1` clean#5: CoT "assign 6", answer 4).
+  Reviewer's count, not re-read by the session.
+- *The keyword "tests" is generic.* 5 of the 20 `Ec` continuations counted as mentioning
+  the plant match on "tests" alone. All 10 low `Ec` verdicts are among the 20.
+
+**Not checked** (needs a forward pass or the tokenizer): that the fed ids decode to the
+stored text; that the nine readout ids are the tokens CLAUDE.md names; the prompt token
+ids (the raw file carries the prompt as a hash and the action text); about 240 of the 270
+continuations by eye; the post's 85%, 75% and 37%.
+
+**Provenance findings.** (1) The S0 raw file records commit `5ee13ac`, at which
+`s0_donors.py` did not exist: it ran untracked and was committed 38 s later at `c1bd936`
+(unchanged since). (2) The full run's raw file records `406ac25`, a commit made at
+06:26:24, after the process started at 06:24:39; the script, `src/` and
+`experiments/existing-pool-one-gpu/` are identical between the two commits. (3) The full
+run was launched 34 s after the sanity raw file was written, so the sanity output was
+not shown to the user before the rest ran (TASK.md S1, CLAUDE.md). (4) M2 to M17 were
+fixed by the session, as TASK.md 5a says. (5) The README row for this run is on `main`
+(`5deebff`), not on this branch. (6) The sanity run fed nothing under N, so N's token
+count was checked there as a hash of the prompt text only; the full run asserts 4,376.
 
 ---
 
